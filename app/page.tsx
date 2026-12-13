@@ -2,24 +2,41 @@
 
 import Image from "next/image";
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowRight,
-  Check,
   ChevronDown,
   Home,
   MapPin,
   Search,
-  X,
+  Wallet,
 } from "lucide-react";
 import listings from "@/data/property-listings.json";
 
-type Listing = (typeof listings)[number];
 type Filters = {
   city: string;
   transaction: string;
   bedrooms: string;
+  budget: string;
 };
+
+type BudgetBand = {
+  id: string;
+  label: string;
+  transaction: string;
+  min: number;
+  max: number | null;
+};
+
+const budgetBands: BudgetBand[] = [
+  { id: "buy-under-1-5cr", label: "Up to ₹1.5 Cr", transaction: "Buy", min: 0, max: 15000000 },
+  { id: "buy-1-5-2-5cr", label: "₹1.5 Cr – ₹2.5 Cr", transaction: "Buy", min: 15000000, max: 25000000 },
+  { id: "buy-over-2-5cr", label: "Above ₹2.5 Cr", transaction: "Buy", min: 25000000, max: null },
+  { id: "rent-under-25k", label: "Up to ₹25,000 / mo", transaction: "Rent", min: 0, max: 25000 },
+  { id: "rent-25-50k", label: "₹25,000 – ₹50,000 / mo", transaction: "Rent", min: 25000, max: 50001 },
+  { id: "rent-over-50k", label: "Above ₹50,000 / mo", transaction: "Rent", min: 50001, max: null },
+];
 
 const cities = ["Any city", ...new Set(listings.map((listing) => listing.city))];
 
@@ -28,26 +45,32 @@ export default function HomePage() {
     city: "Any city",
     transaction: "Any",
     bedrooms: "Any BHK",
+    budget: "Any",
   });
-  const [activeFilters, setActiveFilters] = useState(filters);
-  const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
 
   const visibleListings = listings.filter((listing) => {
     const matchesCity =
-      activeFilters.city === "Any city" || listing.city === activeFilters.city;
+      filters.city === "Any city" || listing.city === filters.city;
     const matchesTransaction =
-      activeFilters.transaction === "Any" ||
-      listing.transaction === activeFilters.transaction;
+      filters.transaction === "Any" || listing.transaction === filters.transaction;
     const matchesBedrooms =
-      activeFilters.bedrooms === "Any BHK" ||
-      listing.bedrooms === Number(activeFilters.bedrooms);
+      filters.bedrooms === "Any BHK" ||
+      listing.bedrooms === Number(filters.bedrooms);
+    const budgetBand = budgetBands.find((band) => band.id === filters.budget);
+    const matchesBudget =
+      !budgetBand ||
+      (listing.transaction === budgetBand.transaction &&
+        listing.priceValue >= budgetBand.min &&
+        (budgetBand.max === null || listing.priceValue < budgetBand.max));
 
-    return matchesCity && matchesTransaction && matchesBedrooms;
+    return matchesCity && matchesTransaction && matchesBedrooms && matchesBudget;
   });
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setActiveFilters(filters);
+    document
+      .getElementById("featured-properties")
+      ?.scrollIntoView({ behavior: "smooth" });
   }
 
   return (
@@ -101,9 +124,9 @@ export default function HomePage() {
 
           <form
             onSubmit={handleSearch}
-            className="relative z-10 mt-10 grid gap-2 rounded-[20px] bg-white p-3 text-[#1d2925] shadow-[0_18px_50px_rgba(9,28,21,0.2)] sm:mt-12 sm:grid-cols-[1.2fr_1fr_1fr_auto] sm:items-center sm:gap-0 sm:rounded-2xl sm:p-2"
+            className="relative z-10 mt-10 grid gap-2 rounded-[20px] bg-white p-3 text-[#1d2925] shadow-[0_18px_50px_rgba(9,28,21,0.2)] sm:mt-12 sm:grid-cols-2 sm:items-center sm:gap-0 sm:rounded-2xl sm:p-2 md:grid-cols-[1.2fr_1fr_1fr_1fr_auto]"
           >
-            <label className="flex min-h-[58px] items-center gap-3 border-b border-[#edf0ed] px-3 sm:border-b-0 sm:border-r sm:px-5">
+            <label className="flex min-h-[58px] items-center gap-3 border-b border-[#edf0ed] px-3 sm:border-r sm:px-5 md:border-b-0">
               <MapPin size={19} className="shrink-0 text-[#658271]" />
               <span className="min-w-0 flex-1">
                 <span className="mb-1 block text-[10px] font-bold uppercase tracking-[1px] text-[#8b948f]">
@@ -125,7 +148,7 @@ export default function HomePage() {
               <ChevronDown size={15} className="shrink-0 text-[#89938d]" />
             </label>
 
-            <label className="flex min-h-[58px] items-center gap-3 border-b border-[#edf0ed] px-3 sm:border-b-0 sm:border-r sm:px-5">
+            <label className="flex min-h-[58px] items-center gap-3 border-b border-[#edf0ed] px-3 sm:border-r sm:px-5 md:border-b-0">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f0f5f1] text-[#658271]">
                 <Home size={16} />
               </span>
@@ -137,7 +160,11 @@ export default function HomePage() {
                   aria-label="Buy or rent"
                   value={filters.transaction}
                   onChange={(event) =>
-                    setFilters({ ...filters, transaction: event.target.value })
+                    setFilters({
+                      ...filters,
+                      transaction: event.target.value,
+                      budget: "Any",
+                    })
                   }
                   className="w-full appearance-none bg-transparent text-[14px] font-semibold text-[#25332d] outline-none"
                 >
@@ -149,7 +176,7 @@ export default function HomePage() {
               <ChevronDown size={15} className="shrink-0 text-[#89938d]" />
             </label>
 
-            <label className="flex min-h-[58px] items-center gap-3 px-3 sm:px-5">
+            <label className="flex min-h-[58px] items-center gap-3 border-b border-[#edf0ed] px-3 sm:border-r sm:px-5 md:border-b-0">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f0f5f1] text-[#658271]">
                 <Home size={16} />
               </span>
@@ -175,9 +202,55 @@ export default function HomePage() {
               <ChevronDown size={15} className="shrink-0 text-[#89938d]" />
             </label>
 
+            <label className="flex min-h-[58px] items-center gap-3 px-3 sm:px-5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f0f5f1] text-[#658271]">
+                <Wallet size={16} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="mb-1 block text-[10px] font-bold uppercase tracking-[1px] text-[#8b948f]">
+                  Budget
+                </span>
+                <select
+                  aria-label="Choose a budget"
+                  value={filters.budget}
+                  onChange={(event) =>
+                    setFilters({ ...filters, budget: event.target.value })
+                  }
+                  className="w-full appearance-none bg-transparent text-[14px] font-semibold text-[#25332d] outline-none"
+                >
+                  <option value="Any">Any budget</option>
+                  {(filters.transaction === "Any" ||
+                    filters.transaction === "Buy") && (
+                    <optgroup label="Buy">
+                      {budgetBands
+                        .filter((band) => band.transaction === "Buy")
+                        .map((band) => (
+                          <option key={band.id} value={band.id}>
+                            {band.label}
+                          </option>
+                        ))}
+                    </optgroup>
+                  )}
+                  {(filters.transaction === "Any" ||
+                    filters.transaction === "Rent") && (
+                    <optgroup label="Rent">
+                      {budgetBands
+                        .filter((band) => band.transaction === "Rent")
+                        .map((band) => (
+                          <option key={band.id} value={band.id}>
+                            {band.label}
+                          </option>
+                        ))}
+                    </optgroup>
+                  )}
+                </select>
+              </span>
+              <ChevronDown size={15} className="shrink-0 text-[#89938d]" />
+            </label>
+
             <button
               type="submit"
-              className="flex h-[52px] items-center justify-center gap-2 rounded-xl bg-[#214f40] px-6 text-sm font-semibold text-white transition hover:bg-[#193d32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214f40] sm:mr-1 sm:h-[54px]"
+              className="flex h-[52px] items-center justify-center gap-2 rounded-xl bg-[#214f40] px-6 text-sm font-semibold text-white transition hover:bg-[#193d32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214f40] sm:col-span-2 sm:mx-2 md:col-span-1 md:mr-1 md:h-[54px]"
             >
               <Search size={17} />
               Search
@@ -224,7 +297,7 @@ export default function HomePage() {
         <p className="mb-5 text-sm text-[#78827d]" aria-live="polite">
           {visibleListings.length} thoughtfully selected{" "}
           {visibleListings.length === 1 ? "home" : "homes"}
-          {activeFilters.city !== "Any city" ? ` in ${activeFilters.city}` : ""}
+          {filters.city !== "Any city" ? ` in ${filters.city}` : ""}
         </p>
 
         {visibleListings.length > 0 ? (
@@ -278,14 +351,13 @@ export default function HomePage() {
                     <span className="text-[12px] font-medium text-[#68736d]">
                       {listing.area.toLocaleString("en-IN")} sq.ft
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedListing(listing)}
+                    <Link
+                      href={`/property/${listing.id}`}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-[#dce6de] px-3.5 py-2 text-[12px] font-semibold text-[#315d4c] transition hover:border-[#315d4c] hover:bg-[#f4f8f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214f40]"
                     >
                       View Details
                       <ArrowRight size={14} />
-                    </button>
+                    </Link>
                   </div>
                 </div>
               </article>
@@ -306,9 +378,9 @@ export default function HomePage() {
                   city: "Any city",
                   transaction: "Any",
                   bedrooms: "Any BHK",
+                  budget: "Any",
                 };
                 setFilters(resetFilters);
-                setActiveFilters(resetFilters);
               }}
               className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#315d4c] hover:text-[#193d32]"
             >
@@ -329,76 +401,6 @@ export default function HomePage() {
         </div>
       </footer>
 
-      {selectedListing && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1b14]/65 p-4 backdrop-blur-sm"
-          onClick={() => setSelectedListing(null)}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="listing-dialog-title"
-            className="relative w-full max-w-[540px] overflow-hidden rounded-2xl bg-white shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="relative h-[230px] bg-[#e8ede8]">
-              <Image
-                src={selectedListing.image}
-                alt={selectedListing.imageAlt}
-                fill
-                sizes="(max-width: 600px) 100vw, 540px"
-                className="object-cover"
-              />
-              <button
-                type="button"
-                aria-label="Close property details"
-                onClick={() => setSelectedListing(null)}
-                className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#1d2925] shadow-sm"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="p-6 sm:p-7">
-              <p className="text-2xl font-bold tracking-[-0.8px] text-[#1d2925]">
-                {selectedListing.price}
-              </p>
-              <h2
-                id="listing-dialog-title"
-                className="mt-2 text-lg font-semibold text-[#2c3933]"
-              >
-                {selectedListing.title}
-              </h2>
-              <p className="mt-2 flex items-center gap-1.5 text-sm text-[#78827d]">
-                <MapPin size={15} />
-                {selectedListing.location}, {selectedListing.city}
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <span className="rounded-lg bg-[#f1f5f1] px-3 py-2 text-sm font-medium text-[#436b56]">
-                  {selectedListing.bedrooms} BHK
-                </span>
-                <span className="rounded-lg bg-[#f1f5f1] px-3 py-2 text-sm font-medium text-[#436b56]">
-                  {selectedListing.area.toLocaleString("en-IN")} sq.ft
-                </span>
-                <span className="rounded-lg bg-[#f1f5f1] px-3 py-2 text-sm font-medium text-[#436b56]">
-                  For {selectedListing.transaction.toLowerCase()}
-                </span>
-              </div>
-              <p className="mt-5 text-sm leading-6 text-[#78827d]">
-                A {selectedListing.bedrooms} bedroom home in {selectedListing.location},{" "}
-                {selectedListing.city}. {selectedListing.priceLabel}.
-              </p>
-              <button
-                type="button"
-                onClick={() => setSelectedListing(null)}
-                className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#214f40] text-sm font-semibold text-white transition hover:bg-[#193d32]"
-              >
-                <Check size={16} />
-                Got it
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
     </main>
   );
 }

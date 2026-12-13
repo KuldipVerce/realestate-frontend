@@ -8,7 +8,15 @@
     "bedrooms": 3,
     "area": 1840,
     "price": "₹2.45 Cr",
+    "priceValue": 24500000,
     "priceLabel": "₹13,315 / sq.ft",
+    "description": "Set in a quiet, tree-lined pocket of Sector 66, this bright family home pairs generous living spaces with a private garden outlook. The open-plan layout, large windows, and easy access to local schools and everyday conveniences make it a welcoming place to settle in.",
+    "amenities": ["Private garden", "Clubhouse", "Swimming pool", "Covered parking", "24/7 security"],
+    "gallery": [
+      "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=85",
+      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85",
+      "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=85"
+    ],
     "tag": "Verified",
     "image": "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=85",
     "imageAlt": "Contemporary white villa surrounded by a landscaped garden"
@@ -22,7 +30,15 @@
     "bedrooms": 2,
     "area": 1265,
     "price": "₹1.18 Cr",
+    "priceValue": 11800000,
     "priceLabel": "₹9,328 / sq.ft",
+    "description": "A calm, light-filled apartment with open views and a thoughtful floor plan. Located close to Whitefield's business parks, shops, and restaurants, it offers an easy balance between a connected city life and a relaxed home.",
+    "amenities": ["Lake views", "Gym", "Swimming pool", "Power backup", "Visitor parking"],
+    "gallery": [
+      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85",
+      "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1400&q=85",
+      "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85"
+    ],
     "tag": "New listing",
     "image": "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85",
     "imageAlt": "Bright modern living room opening onto a balcony"
@@ -36,7 +52,15 @@
     "bedrooms": 2,
     "area": 1100,
     "price": "₹38,000 / mo",
+    "priceValue": 38000,
     "priceLabel": "Semi-furnished",
+    "description": "Make yourself at home in this well-kept Baner residence, with comfortable proportions and a bright living area. Balewadi High Street, local cafés, and daily essentials are all within easy reach.",
+    "amenities": ["Semi-furnished", "Lift", "Balcony", "Power backup", "Reserved parking"],
+    "gallery": [
+      "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=85",
+      "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85",
+      "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1400&q=85"
+    ],
     "tag": "Ready to move",
     "image": "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=85",
     "imageAlt": "Minimal apartment living room with warm wood details"
@@ -50,7 +74,15 @@
     "bedrooms": 3,
     "area": 1580,
     "price": "₹3.10 Cr",
+    "priceValue": 31000000,
     "priceLabel": "₹19,620 / sq.ft",
+    "description": "An elegant home in the heart of Powai, with an airy open-plan living and dining space and room to host. The address puts lakeside walks, schools, and neighbourhood favourites close at hand.",
+    "amenities": ["Clubhouse", "Gym", "Swimming pool", "Children's play area", "24/7 security"],
+    "gallery": [
+      "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1400&q=85",
+      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85",
+      "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=85"
+    ],
     "tag": "Verified",
     "image": "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1000&q=85",
     "imageAlt": "Elegant open-plan home with a dining area and natural light"
@@ -64,7 +96,15 @@
     "bedrooms": 1,
     "area": 760,
     "price": "₹24,000 / mo",
+    "priceValue": 24000,
     "priceLabel": "Fully furnished",
+    "description": "A move-in-ready home with practical furnishings and a comfortable, easy-to-maintain layout. Sector 62's offices, metro connections, and neighbourhood services are all nearby.",
+    "amenities": ["Fully furnished", "Lift", "Air conditioning", "Power backup", "Gated security"],
+    "gallery": [
+      "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85",
+      "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1400&q=85",
+      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85"
+    ],
     "tag": "Furnished",
     "image": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1000&q=85",
     "imageAlt": "Comfortable modern apartment with neutral furnishings"
@@ -78,7 +118,15 @@
     "bedrooms": 4,
     "area": 2480,
     "price": "₹2.85 Cr",
+    "priceValue": 28500000,
     "priceLabel": "₹11,492 / sq.ft",
+    "description": "A spacious villa in Kokapet designed for easy family living, with flexible rooms, a garden-facing entrance, and generous shared spaces. Enjoy a quieter neighbourhood while staying connected to the city's growing business district.",
+    "amenities": ["Private garden", "Clubhouse", "Gym", "Two-car parking", "24/7 security"],
+    "gallery": [
+      "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1400&q=85",
+      "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=85",
+      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85"
+    ],
     "tag": "New listing",
     "image": "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1000&q=85",
     "imageAlt": "Modern two-storey home with a welcoming garden entrance"
