@@ -4,8 +4,8 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   DEFAULT_PROPERTY_IMAGE,
-  PROPERTY_LISTINGS_UPDATED_EVENT,
-  saveProperty,
+  createProperty,
+  type NewPropertyListing,
   type PropertyTransaction,
 } from "@/lib/properties";
 
@@ -33,8 +33,9 @@ function formatPrice(price: number, transaction: PropertyTransaction): string {
 export default function PostPropertyForm() {
   const router = useRouter();
   const [errorMessage, setErrorMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage("");
 
@@ -56,9 +57,9 @@ export default function PostPropertyForm() {
       !location ||
       (transactionValue !== "Buy" && transactionValue !== "Rent") ||
       ![1, 2, 3, 4].includes(bedrooms) ||
-      !Number.isFinite(priceValue) ||
+      !Number.isSafeInteger(priceValue) ||
       priceValue <= 0 ||
-      !Number.isFinite(area) ||
+      !Number.isSafeInteger(area) ||
       area <= 0 ||
       !description
     ) {
@@ -89,8 +90,7 @@ export default function PostPropertyForm() {
     }
 
     const transaction: PropertyTransaction = transactionValue;
-    const property = {
-      id: crypto.randomUUID(),
+    const property: NewPropertyListing = {
       title,
       city,
       location,
@@ -111,16 +111,17 @@ export default function PostPropertyForm() {
       imageAlt: `${title} property`,
     };
 
+    setIsSubmitting(true);
     try {
-      saveProperty(property);
-      window.dispatchEvent(new Event(PROPERTY_LISTINGS_UPDATED_EVENT));
+      await createProperty(property);
       router.push("/");
     } catch (error) {
       setErrorMessage(
         error instanceof Error
-          ? `Unable to save this property: ${error.message}`
+          ? error.message
           : "Unable to save this property. Please try again.",
       );
+      setIsSubmitting(false);
     }
   }
 
@@ -209,6 +210,7 @@ export default function PostPropertyForm() {
             name="price"
             type="number"
             min="1"
+            max="9999999999999"
             step="1"
             required
             placeholder="e.g. 25000000"
@@ -225,6 +227,7 @@ export default function PostPropertyForm() {
             name="area"
             type="number"
             min="1"
+            max="2147483647"
             step="1"
             required
             placeholder="e.g. 1200"
@@ -237,6 +240,7 @@ export default function PostPropertyForm() {
             className={inputClassName}
             name="image"
             type="url"
+            maxLength={2048}
             placeholder="https://example.com/property-photo.jpg"
           />
           <span className="mt-1 block text-[11px] font-normal text-[#89938d]">
@@ -275,9 +279,10 @@ export default function PostPropertyForm() {
         </button>
         <button
           type="submit"
+          disabled={isSubmitting}
           className="h-11 rounded-lg bg-[#214f40] px-6 text-sm font-semibold text-white transition hover:bg-[#193d32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214f40]"
         >
-          Post property
+          {isSubmitting ? "Saving property..." : "Post property"}
         </button>
       </div>
     </form>

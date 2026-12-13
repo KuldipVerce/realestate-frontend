@@ -14,9 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import {
-  dummyProperties,
-  PROPERTY_LISTINGS_UPDATED_EVENT,
-  readSavedProperties,
+  getProperties,
   type PropertyListing,
 } from "@/lib/properties";
 
@@ -29,8 +27,9 @@ type Filters = {
 };
 
 export default function HomePage() {
-  const [properties, setProperties] = useState<PropertyListing[]>(dummyProperties);
-  const [storageError, setStorageError] = useState("");
+  const [properties, setProperties] = useState<PropertyListing[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [filters, setFilters] = useState<Filters>({
     city: "",
     transaction: "Any",
@@ -40,29 +39,34 @@ export default function HomePage() {
   });
 
   useEffect(() => {
-    function refreshProperties() {
+    let isCurrent = true;
+
+    async function loadProperties() {
       try {
-        setProperties([...readSavedProperties(), ...dummyProperties]);
-        setStorageError("");
+        const loadedProperties = await getProperties();
+        if (isCurrent) {
+          setProperties(loadedProperties);
+          setLoadError("");
+        }
       } catch (error) {
-        setStorageError(
+        if (isCurrent) {
+          setLoadError(
           error instanceof Error
             ? error.message
-            : "Unable to load saved properties.",
-        );
+              : "Unable to load properties.",
+          );
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
       }
     }
 
-    refreshProperties();
-    window.addEventListener("storage", refreshProperties);
-    window.addEventListener(PROPERTY_LISTINGS_UPDATED_EVENT, refreshProperties);
+    void loadProperties();
 
     return () => {
-      window.removeEventListener("storage", refreshProperties);
-      window.removeEventListener(
-        PROPERTY_LISTINGS_UPDATED_EVENT,
-        refreshProperties,
-      );
+      isCurrent = false;
     };
   }, []);
 
@@ -362,9 +366,15 @@ export default function HomePage() {
 
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-[#78827d]" aria-live="polite">
-            {visibleListings.length} thoughtfully selected{" "}
-            {visibleListings.length === 1 ? "home" : "homes"}
-            {filters.city.trim() ? ` matching “${filters.city.trim()}”` : ""}
+            {isLoading
+              ? "Loading available homes..."
+              : `${visibleListings.length} thoughtfully selected ${
+                  visibleListings.length === 1 ? "home" : "homes"
+                }${
+                  filters.city.trim()
+                    ? ` matching “${filters.city.trim()}”`
+                    : ""
+                }`}
           </p>
           <button
             type="button"
@@ -377,16 +387,18 @@ export default function HomePage() {
           </button>
         </div>
 
-        {storageError && (
+        {isLoading ? (
+          <p className="rounded-2xl border border-[#e7ebe8] bg-white px-6 py-14 text-center text-sm text-[#78827d]">
+            Loading properties...
+          </p>
+        ) : loadError ? (
           <p
             role="alert"
-            className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           >
-            Saved properties could not be loaded: {storageError}
+            {loadError}
           </p>
-        )}
-
-        {visibleListings.length > 0 ? (
+        ) : visibleListings.length > 0 ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {visibleListings.map((listing, index) => (
               <article
