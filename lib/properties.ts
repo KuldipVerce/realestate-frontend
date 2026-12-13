@@ -1,4 +1,4 @@
-import listings from "@/data/property-listings.json";
+import { supabase, type Database } from "@/lib/supabase";
 
 export type PropertyTransaction = "Buy" | "Rent";
 
@@ -21,82 +21,95 @@ export type PropertyListing = {
   imageAlt: string;
 };
 
-export const PROPERTY_STORAGE_KEY = "nestory.user-properties";
-export const PROPERTY_LISTINGS_UPDATED_EVENT = "nestory:property-listings-updated";
+export type NewPropertyListing = Omit<PropertyListing, "id">;
+
 export const DEFAULT_PROPERTY_IMAGE =
   "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=85";
 
-function isPropertyListing(value: unknown): value is PropertyListing {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
+type PropertyRow = Database["public"]["Tables"]["properties"]["Row"];
 
-  const property = value as Record<string, unknown>;
-
-  return (
-    typeof property.id === "string" &&
-    typeof property.title === "string" &&
-    typeof property.city === "string" &&
-    typeof property.location === "string" &&
-    (property.transaction === "Buy" || property.transaction === "Rent") &&
-    typeof property.bedrooms === "number" &&
-    Number.isInteger(property.bedrooms) &&
-    property.bedrooms >= 1 &&
-    property.bedrooms <= 4 &&
-    typeof property.area === "number" &&
-    Number.isFinite(property.area) &&
-    property.area > 0 &&
-    typeof property.price === "string" &&
-    typeof property.priceValue === "number" &&
-    Number.isFinite(property.priceValue) &&
-    property.priceValue > 0 &&
-    typeof property.priceLabel === "string" &&
-    typeof property.description === "string" &&
-    Array.isArray(property.amenities) &&
-    property.amenities.every((amenity) => typeof amenity === "string") &&
-    Array.isArray(property.gallery) &&
-    property.gallery.length > 0 &&
-    property.gallery.every((image) => typeof image === "string") &&
-    typeof property.tag === "string" &&
-    typeof property.image === "string" &&
-    typeof property.imageAlt === "string"
-  );
+function mapProperty(row: PropertyRow): PropertyListing {
+  return {
+    id: row.id,
+    title: row.title,
+    city: row.city,
+    location: row.location,
+    transaction: row.transaction,
+    bedrooms: row.bedrooms,
+    area: row.area,
+    price: row.price,
+    priceValue: row.price_value,
+    priceLabel: row.price_label,
+    description: row.description,
+    amenities: row.amenities,
+    gallery: row.gallery,
+    tag: row.tag,
+    image: row.image,
+    imageAlt: row.image_alt,
+  };
 }
 
-if (!listings.every(isPropertyListing)) {
-  throw new Error("The dummy property data contains an invalid listing.");
-}
+export async function getProperties(): Promise<PropertyListing[]> {
+  const { data, error } = await supabase
+    .from("properties")
+    .select("*")
+    .order("created_at", { ascending: false });
 
-export const dummyProperties: PropertyListing[] = listings;
-
-export function readSavedProperties(): PropertyListing[] {
-  const savedProperties = window.localStorage.getItem(PROPERTY_STORAGE_KEY);
-
-  if (savedProperties === null) {
-    return [];
+  if (error) {
+    throw new Error(`Unable to load properties: ${error.message}`);
   }
 
-  const parsedProperties: unknown = JSON.parse(savedProperties);
-
-  if (
-    !Array.isArray(parsedProperties) ||
-    !parsedProperties.every(isPropertyListing)
-  ) {
-    throw new Error("Saved property data is invalid. Please clear it and try again.");
-  }
-
-  return parsedProperties;
+  return data.map(mapProperty);
 }
 
-export function saveProperty(property: PropertyListing): void {
-  const savedProperties = readSavedProperties();
-  const nextProperties = [
-    property,
-    ...savedProperties.filter((savedProperty) => savedProperty.id !== property.id),
-  ];
+export async function getPropertyById(
+  id: string,
+): Promise<PropertyListing | null> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    return null;
+  }
 
-  window.localStorage.setItem(
-    PROPERTY_STORAGE_KEY,
-    JSON.stringify(nextProperties),
-  );
+  const { data, error } = await supabase
+    .from("properties")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Unable to load property: ${error.message}`);
+  }
+
+  return data ? mapProperty(data) : null;
+}
+
+export async function createProperty(
+  property: NewPropertyListing,
+): Promise<PropertyListing> {
+  const { data, error } = await supabase
+    .from("properties")
+    .insert({
+      title: property.title,
+      city: property.city,
+      location: property.location,
+      transaction: property.transaction,
+      bedrooms: property.bedrooms,
+      area: property.area,
+      price: property.price,
+      price_value: property.priceValue,
+      price_label: property.priceLabel,
+      description: property.description,
+      amenities: property.amenities,
+      gallery: property.gallery,
+      tag: property.tag,
+      image: property.image,
+      image_alt: property.imageAlt,
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error(`Unable to save property: ${error.message}`);
+  }
+
+  return mapProperty(data);
 }
