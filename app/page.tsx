@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -13,7 +13,12 @@ import {
   Search,
   Wallet,
 } from "lucide-react";
-import listings from "@/data/property-listings.json";
+import {
+  dummyProperties,
+  PROPERTY_LISTINGS_UPDATED_EVENT,
+  readSavedProperties,
+  type PropertyListing,
+} from "@/lib/properties";
 
 type Filters = {
   city: string;
@@ -23,9 +28,9 @@ type Filters = {
   maxBudget: string;
 };
 
-const cities = [...new Set(listings.map((listing) => listing.city))];
-
 export default function HomePage() {
+  const [properties, setProperties] = useState<PropertyListing[]>(dummyProperties);
+  const [storageError, setStorageError] = useState("");
   const [filters, setFilters] = useState<Filters>({
     city: "",
     transaction: "Any",
@@ -34,7 +39,35 @@ export default function HomePage() {
     maxBudget: "",
   });
 
-  const visibleListings = listings.filter((listing) => {
+  useEffect(() => {
+    function refreshProperties() {
+      try {
+        setProperties([...readSavedProperties(), ...dummyProperties]);
+        setStorageError("");
+      } catch (error) {
+        setStorageError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load saved properties.",
+        );
+      }
+    }
+
+    refreshProperties();
+    window.addEventListener("storage", refreshProperties);
+    window.addEventListener(PROPERTY_LISTINGS_UPDATED_EVENT, refreshProperties);
+
+    return () => {
+      window.removeEventListener("storage", refreshProperties);
+      window.removeEventListener(
+        PROPERTY_LISTINGS_UPDATED_EVENT,
+        refreshProperties,
+      );
+    };
+  }, []);
+
+  const cities = [...new Set(properties.map((listing) => listing.city))];
+  const visibleListings = properties.filter((listing) => {
     const cityQuery = filters.city.trim().toLowerCase();
     const matchesCity =
       !cityQuery ||
@@ -112,12 +145,12 @@ export default function HomePage() {
           >
             Explore homes
           </a>
-          <button
-            type="button"
+          <Link
+            href="/post-property"
             className="rounded-full bg-[#214f40] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#193d32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214f40]"
           >
             Post Property
-          </button>
+          </Link>
         </nav>
       </header>
 
@@ -344,6 +377,15 @@ export default function HomePage() {
           </button>
         </div>
 
+        {storageError && (
+          <p
+            role="alert"
+            className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
+            Saved properties could not be loaded: {storageError}
+          </p>
+        )}
+
         {visibleListings.length > 0 ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {visibleListings.map((listing, index) => (
@@ -356,6 +398,7 @@ export default function HomePage() {
                     src={listing.image}
                     alt={listing.imageAlt}
                     fill
+                    unoptimized={!listing.image.startsWith("https://images.unsplash.com/")}
                     loading={index === 0 ? "eager" : "lazy"}
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover transition duration-500 group-hover:scale-[1.035]"
