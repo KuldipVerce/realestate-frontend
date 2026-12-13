@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Home,
   MapPin,
+  RotateCcw,
   Search,
   Wallet,
 } from "lucide-react";
@@ -16,55 +17,75 @@ import listings from "@/data/property-listings.json";
 
 type Filters = {
   city: string;
-  transaction: string;
+  transaction: "Any" | "Buy" | "Rent";
   bedrooms: string;
-  budget: string;
+  minBudget: string;
+  maxBudget: string;
 };
 
-type BudgetBand = {
-  id: string;
-  label: string;
-  transaction: string;
-  min: number;
-  max: number | null;
-};
-
-const budgetBands: BudgetBand[] = [
-  { id: "buy-under-1-5cr", label: "Up to ₹1.5 Cr", transaction: "Buy", min: 0, max: 15000000 },
-  { id: "buy-1-5-2-5cr", label: "₹1.5 Cr – ₹2.5 Cr", transaction: "Buy", min: 15000000, max: 25000000 },
-  { id: "buy-over-2-5cr", label: "Above ₹2.5 Cr", transaction: "Buy", min: 25000000, max: null },
-  { id: "rent-under-25k", label: "Up to ₹25,000 / mo", transaction: "Rent", min: 0, max: 25000 },
-  { id: "rent-25-50k", label: "₹25,000 – ₹50,000 / mo", transaction: "Rent", min: 25000, max: 50001 },
-  { id: "rent-over-50k", label: "Above ₹50,000 / mo", transaction: "Rent", min: 50001, max: null },
-];
-
-const cities = ["Any city", ...new Set(listings.map((listing) => listing.city))];
+const cities = [...new Set(listings.map((listing) => listing.city))];
 
 export default function HomePage() {
   const [filters, setFilters] = useState<Filters>({
-    city: "Any city",
+    city: "",
     transaction: "Any",
-    bedrooms: "Any BHK",
-    budget: "Any",
+    bedrooms: "",
+    minBudget: "",
+    maxBudget: "",
   });
 
   const visibleListings = listings.filter((listing) => {
+    const cityQuery = filters.city.trim().toLowerCase();
     const matchesCity =
-      filters.city === "Any city" || listing.city === filters.city;
+      !cityQuery ||
+      listing.city.toLowerCase().includes(cityQuery) ||
+      listing.location.toLowerCase().includes(cityQuery);
     const matchesTransaction =
       filters.transaction === "Any" || listing.transaction === filters.transaction;
     const matchesBedrooms =
-      filters.bedrooms === "Any BHK" ||
-      listing.bedrooms === Number(filters.bedrooms);
-    const budgetBand = budgetBands.find((band) => band.id === filters.budget);
-    const matchesBudget =
-      !budgetBand ||
-      (listing.transaction === budgetBand.transaction &&
-        listing.priceValue >= budgetBand.min &&
-        (budgetBand.max === null || listing.priceValue < budgetBand.max));
+      !filters.bedrooms || listing.bedrooms === Number(filters.bedrooms);
+    const budgetMultiplier = filters.transaction === "Rent" ? 1000 : 10000000;
+    const minBudget =
+      filters.minBudget === "" ? null : Number(filters.minBudget) * budgetMultiplier;
+    const maxBudget =
+      filters.maxBudget === "" ? null : Number(filters.maxBudget) * budgetMultiplier;
+    const matchesMinBudget =
+      minBudget === null ||
+      !Number.isFinite(minBudget) ||
+      listing.priceValue >= minBudget;
+    const matchesMaxBudget =
+      maxBudget === null ||
+      !Number.isFinite(maxBudget) ||
+      listing.priceValue <= maxBudget;
 
-    return matchesCity && matchesTransaction && matchesBedrooms && matchesBudget;
+    return (
+      matchesCity &&
+      matchesTransaction &&
+      matchesBedrooms &&
+      matchesMinBudget &&
+      matchesMaxBudget
+    );
   });
+
+  const budgetUnit = filters.transaction === "Rent" ? "k / month" : "Cr";
+  const budgetStep = filters.transaction === "Rent" ? "1" : "0.1";
+  const budgetDisabled = filters.transaction === "Any";
+  const hasActiveFilters =
+    filters.city.trim() !== "" ||
+    filters.transaction !== "Any" ||
+    filters.bedrooms !== "" ||
+    filters.minBudget !== "" ||
+    filters.maxBudget !== "";
+
+  function resetFilters() {
+    setFilters({
+      city: "",
+      transaction: "Any",
+      bedrooms: "",
+      minBudget: "",
+      maxBudget: "",
+    });
+  }
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -132,20 +153,21 @@ export default function HomePage() {
                 <span className="mb-1 block text-[10px] font-bold uppercase tracking-[1px] text-[#8b948f]">
                   City
                 </span>
-                <select
-                  aria-label="Choose a city"
+                <input
+                  type="search"
+                  aria-label="Search by city"
+                  list="property-cities"
+                  placeholder="City or neighbourhood"
                   value={filters.city}
-                  onChange={(event) =>
-                    setFilters({ ...filters, city: event.target.value })
-                  }
-                  className="w-full appearance-none bg-transparent text-[14px] font-semibold text-[#25332d] outline-none"
-                >
+                  onChange={(event) => setFilters({ ...filters, city: event.target.value })}
+                  className="w-full bg-transparent text-[14px] font-semibold text-[#25332d] outline-none placeholder:font-normal placeholder:text-[#89938d]"
+                />
+                <datalist id="property-cities">
                   {cities.map((city) => (
-                    <option key={city}>{city}</option>
+                    <option key={city} value={city} />
                   ))}
-                </select>
+                </datalist>
               </span>
-              <ChevronDown size={15} className="shrink-0 text-[#89938d]" />
             </label>
 
             <label className="flex min-h-[58px] items-center gap-3 border-b border-[#edf0ed] px-3 sm:border-r sm:px-5 md:border-b-0">
@@ -156,24 +178,31 @@ export default function HomePage() {
                 <span className="mb-1 block text-[10px] font-bold uppercase tracking-[1px] text-[#8b948f]">
                   Looking to
                 </span>
-                <select
-                  aria-label="Buy or rent"
-                  value={filters.transaction}
-                  onChange={(event) =>
-                    setFilters({
-                      ...filters,
-                      transaction: event.target.value,
-                      budget: "Any",
-                    })
-                  }
-                  className="w-full appearance-none bg-transparent text-[14px] font-semibold text-[#25332d] outline-none"
-                >
-                  <option value="Any">Buy or rent</option>
-                  <option value="Buy">Buy</option>
-                  <option value="Rent">Rent</option>
-                </select>
+                <span className="flex gap-1" role="group" aria-label="Buy or rent">
+                  {(["Any", "Buy", "Rent"] as const).map((transaction) => (
+                    <button
+                      key={transaction}
+                      type="button"
+                      aria-pressed={filters.transaction === transaction}
+                      onClick={() =>
+                        setFilters({
+                          ...filters,
+                          transaction,
+                          minBudget: "",
+                          maxBudget: "",
+                        })
+                      }
+                      className={`rounded-md px-2 py-1 text-xs font-semibold transition ${
+                        filters.transaction === transaction
+                          ? "bg-[#214f40] text-white"
+                          : "text-[#65716a] hover:bg-[#f0f5f1]"
+                      }`}
+                    >
+                      {transaction === "Any" ? "All" : transaction}
+                    </button>
+                  ))}
+                </span>
               </span>
-              <ChevronDown size={15} className="shrink-0 text-[#89938d]" />
             </label>
 
             <label className="flex min-h-[58px] items-center gap-3 border-b border-[#edf0ed] px-3 sm:border-r sm:px-5 md:border-b-0">
@@ -187,12 +216,10 @@ export default function HomePage() {
                 <select
                   aria-label="Choose bedrooms"
                   value={filters.bedrooms}
-                  onChange={(event) =>
-                    setFilters({ ...filters, bedrooms: event.target.value })
-                  }
+                  onChange={(event) => setFilters({ ...filters, bedrooms: event.target.value })}
                   className="w-full appearance-none bg-transparent text-[14px] font-semibold text-[#25332d] outline-none"
                 >
-                  <option>Any BHK</option>
+                  <option value="">Any BHK</option>
                   <option value="1">1 BHK</option>
                   <option value="2">2 BHK</option>
                   <option value="3">3 BHK</option>
@@ -202,51 +229,57 @@ export default function HomePage() {
               <ChevronDown size={15} className="shrink-0 text-[#89938d]" />
             </label>
 
-            <label className="flex min-h-[58px] items-center gap-3 px-3 sm:px-5">
+            <fieldset
+              disabled={budgetDisabled}
+              className="flex min-h-[58px] min-w-0 items-center gap-3 px-3 sm:px-5 disabled:opacity-50"
+            >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f0f5f1] text-[#658271]">
                 <Wallet size={16} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="mb-1 block text-[10px] font-bold uppercase tracking-[1px] text-[#8b948f]">
-                  Budget
+                  Budget range
                 </span>
-                <select
-                  aria-label="Choose a budget"
-                  value={filters.budget}
-                  onChange={(event) =>
-                    setFilters({ ...filters, budget: event.target.value })
-                  }
-                  className="w-full appearance-none bg-transparent text-[14px] font-semibold text-[#25332d] outline-none"
-                >
-                  <option value="Any">Any budget</option>
-                  {(filters.transaction === "Any" ||
-                    filters.transaction === "Buy") && (
-                    <optgroup label="Buy">
-                      {budgetBands
-                        .filter((band) => band.transaction === "Buy")
-                        .map((band) => (
-                          <option key={band.id} value={band.id}>
-                            {band.label}
-                          </option>
-                        ))}
-                    </optgroup>
-                  )}
-                  {(filters.transaction === "Any" ||
-                    filters.transaction === "Rent") && (
-                    <optgroup label="Rent">
-                      {budgetBands
-                        .filter((band) => band.transaction === "Rent")
-                        .map((band) => (
-                          <option key={band.id} value={band.id}>
-                            {band.label}
-                          </option>
-                        ))}
-                    </optgroup>
-                  )}
-                </select>
+                <span className="flex items-center gap-1.5">
+                  <span className="relative min-w-0 flex-1">
+                    <input
+                      aria-label={`Minimum budget in ${budgetUnit}`}
+                      type="number"
+                      min="0"
+                      step={budgetStep}
+                      value={filters.minBudget}
+                      onChange={(event) =>
+                        setFilters({ ...filters, minBudget: event.target.value })
+                      }
+                      placeholder="Min"
+                      className="w-full min-w-0 rounded-md border border-[#e5eae6] bg-white px-2 py-1 text-xs font-semibold text-[#25332d] outline-none placeholder:font-normal placeholder:text-[#89938d] focus:border-[#668b72]"
+                    />
+                  </span>
+                  <span aria-hidden="true" className="text-xs text-[#89938d]">
+                    –
+                  </span>
+                  <span className="relative min-w-0 flex-1">
+                    <input
+                      aria-label={`Maximum budget in ${budgetUnit}`}
+                      type="number"
+                      min="0"
+                      step={budgetStep}
+                      value={filters.maxBudget}
+                      onChange={(event) =>
+                        setFilters({ ...filters, maxBudget: event.target.value })
+                      }
+                      placeholder="Max"
+                      className="w-full min-w-0 rounded-md border border-[#e5eae6] bg-white px-2 py-1 text-xs font-semibold text-[#25332d] outline-none placeholder:font-normal placeholder:text-[#89938d] focus:border-[#668b72]"
+                    />
+                  </span>
+                </span>
+                <span className="mt-0.5 block text-[10px] text-[#89938d]">
+                  {budgetDisabled
+                    ? "Choose Buy or Rent first"
+                    : `₹ ${budgetUnit}`}
+                </span>
               </span>
-              <ChevronDown size={15} className="shrink-0 text-[#89938d]" />
-            </label>
+            </fieldset>
 
             <button
               type="submit"
@@ -294,11 +327,22 @@ export default function HomePage() {
           </a>
         </div>
 
-        <p className="mb-5 text-sm text-[#78827d]" aria-live="polite">
-          {visibleListings.length} thoughtfully selected{" "}
-          {visibleListings.length === 1 ? "home" : "homes"}
-          {filters.city !== "Any city" ? ` in ${filters.city}` : ""}
-        </p>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[#78827d]" aria-live="polite">
+            {visibleListings.length} thoughtfully selected{" "}
+            {visibleListings.length === 1 ? "home" : "homes"}
+            {filters.city.trim() ? ` matching “${filters.city.trim()}”` : ""}
+          </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            disabled={!hasActiveFilters}
+            className="inline-flex items-center gap-2 rounded-lg border border-[#dce6de] bg-white px-3 py-2 text-xs font-semibold text-[#315d4c] transition hover:border-[#315d4c] hover:bg-[#f4f8f5] disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <RotateCcw size={14} />
+            Reset Filters
+          </button>
+        </div>
 
         {visibleListings.length > 0 ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -366,25 +410,17 @@ export default function HomePage() {
         ) : (
           <div className="rounded-2xl border border-dashed border-[#d9e1db] bg-white px-6 py-14 text-center">
             <p className="text-base font-semibold text-[#2c3933]">
-              No homes match those filters yet.
+              No properties found
             </p>
             <p className="mt-2 text-sm text-[#78827d]">
-              Try a different city or bedroom count.
+              Try different filters or reset them to see all available homes.
             </p>
             <button
               type="button"
-              onClick={() => {
-                const resetFilters = {
-                  city: "Any city",
-                  transaction: "Any",
-                  bedrooms: "Any BHK",
-                  budget: "Any",
-                };
-                setFilters(resetFilters);
-              }}
+              onClick={resetFilters}
               className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#315d4c] hover:text-[#193d32]"
             >
-              Clear filters
+              Reset Filters
               <ArrowDown size={15} />
             </button>
           </div>
