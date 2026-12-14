@@ -1,5 +1,6 @@
 create table if not exists public.properties (
   id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete set null,
   title text not null check (char_length(btrim(title)) between 1 and 100),
   city text not null check (char_length(btrim(city)) between 1 and 60),
   location text not null check (char_length(btrim(location)) between 1 and 100),
@@ -21,7 +22,9 @@ create table if not exists public.properties (
 alter table public.properties enable row level security;
 
 grant usage on schema public to anon, authenticated;
-grant select, insert on table public.properties to anon, authenticated;
+grant select on table public.properties to anon, authenticated;
+revoke insert, update, delete on table public.properties from anon;
+grant insert, delete on table public.properties to authenticated;
 
 drop policy if exists "Anyone can read properties" on public.properties;
 create policy "Anyone can read properties"
@@ -31,11 +34,19 @@ create policy "Anyone can read properties"
   using (true);
 
 drop policy if exists "Anyone can post properties" on public.properties;
-create policy "Anyone can post properties"
+drop policy if exists "Authenticated users can post their own properties" on public.properties;
+create policy "Authenticated users can post their own properties"
   on public.properties
   for insert
-  to anon, authenticated
-  with check (true);
+  to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can delete their own properties" on public.properties;
+create policy "Users can delete their own properties"
+  on public.properties
+  for delete
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 insert into public.properties (
   id, title, city, location, "transaction", bedrooms, area, price, price_value,

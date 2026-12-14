@@ -10,6 +10,7 @@ import {
 	type NewPropertyListing,
 	type PropertyTransaction,
 } from "@/lib/properties";
+import { useAuth } from "@/components/auth-provider";
 
 function getFieldValue(formData: FormData, name: string): string {
 	const value = formData.get(name);
@@ -34,6 +35,7 @@ function formatPrice(price: number, transaction: PropertyTransaction): string {
 
 export default function PostPropertyForm() {
 	const router = useRouter();
+	const { user } = useAuth();
 	const [errorMessage, setErrorMessage] = useState("");
 	const [imageUrl, setImageUrl] = useState("");
 	const [selectedImageFile, setSelectedImageFile] = useState<File | null>(
@@ -45,6 +47,10 @@ export default function PostPropertyForm() {
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		setErrorMessage("");
+		if (!user) {
+			router.replace("/login");
+			return;
+		}
 
 		const form = event.currentTarget;
 		const formData = new FormData(form);
@@ -136,13 +142,13 @@ export default function PostPropertyForm() {
 		let imageUploaded = false;
 		try {
 			if (imageFile) {
-				image = await uploadPropertyImage(imageFile);
+				image = await uploadPropertyImage(imageFile, user.id);
 				imageUploaded = true;
 				property.image = image;
 				property.gallery = [image];
 			}
 
-			await createProperty(property);
+			await createProperty(property, user.id);
 			router.push("/");
 		} catch (error) {
 			const message =

@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 
 type PropertyRow = {
   id: string;
+  user_id: string | null;
   title: string;
   city: string;
   location: string;
@@ -20,8 +21,9 @@ type PropertyRow = {
   created_at: string;
 };
 
-type PropertyInsert = Omit<PropertyRow, "id" | "created_at"> & {
+type PropertyInsert = Omit<PropertyRow, "id" | "created_at" | "user_id"> & {
   id?: string;
+  user_id: string;
   created_at?: string;
 };
 

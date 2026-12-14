@@ -1,0 +1,79 @@
+alter table public.properties
+  add column if not exists user_id uuid references auth.users(id) on delete set null;
+
+alter table public.properties enable row level security;
+
+grant usage on schema public to anon, authenticated;
+grant select on table public.properties to anon, authenticated;
+revoke insert, update, delete on table public.properties from anon;
+grant insert, delete on table public.properties to authenticated;
+
+drop policy if exists "Anyone can read properties" on public.properties;
+create policy "Anyone can read properties"
+  on public.properties
+  for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Anyone can post properties" on public.properties;
+drop policy if exists "Authenticated users can post their own properties" on public.properties;
+create policy "Authenticated users can post their own properties"
+  on public.properties
+  for insert
+  to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can delete their own properties" on public.properties;
+create policy "Users can delete their own properties"
+  on public.properties
+  for delete
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+insert into storage.buckets (
+  id,
+  name,
+  public,
+  file_size_limit,
+  allowed_mime_types
+) values (
+  'property-images',
+  'property-images',
+  true,
+  10485760,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']
+)
+on conflict (id) do update
+set
+  name = excluded.name,
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Anyone can upload property images" on storage.objects;
+drop policy if exists "Authenticated users can upload their own property images" on storage.objects;
+create policy "Authenticated users can upload their own property images"
+  on storage.objects
+  for insert
+  to authenticated
+  with check (
+    bucket_id = 'property-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+drop policy if exists "Anyone can view property images" on storage.objects;
+create policy "Anyone can view property images"
+  on storage.objects
+  for select
+  to anon, authenticated
+  using (bucket_id = 'property-images');
+
+drop policy if exists "Users can delete their own property images" on storage.objects;
+create policy "Users can delete their own property images"
+  on storage.objects
+  for delete
+  to authenticated
+  using (
+    bucket_id = 'property-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );

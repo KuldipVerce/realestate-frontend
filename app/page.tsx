@@ -14,6 +14,7 @@ import {
 	Wallet,
 } from "lucide-react";
 import { getProperties, type PropertyListing } from "@/lib/properties";
+import SiteHeader from "@/components/site-header";
 
 type Filters = {
 	city: string;
@@ -136,37 +137,7 @@ export default function HomePage() {
 
 	return (
 		<main>
-			<header className="mx-auto flex h-[78px] max-w-[1320px] items-center justify-between px-5 sm:px-8">
-				<a
-					href="#"
-					aria-label="Nestory home"
-					className="flex items-center gap-2.5"
-				>
-					<span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#214f40] text-white">
-						<Home size={18} strokeWidth={2.2} />
-					</span>
-					<span className="text-[21px] font-bold tracking-[-0.8px] text-[#1d2925]">
-						nestory<span className="text-[#668b72]">.</span>
-					</span>
-				</a>
-				<nav
-					aria-label="Main navigation"
-					className="flex items-center gap-5"
-				>
-					<a
-						href="#featured-properties"
-						className="hidden text-sm font-medium text-[#606b65] transition hover:text-[#214f40] sm:block"
-					>
-						Explore homes
-					</a>
-					<Link
-						href="/post-property"
-						className="rounded-full bg-[#214f40] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#193d32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214f40]"
-					>
-						Post Property
-					</Link>
-				</nav>
-			</header>
+			<SiteHeader />
 
 			<section className="relative overflow-hidden bg-[#193d32] text-white">
 				<div className="pointer-events-none absolute -right-36 -top-52 h-[510px] w-[510px] rounded-full border border-white/[0.08]" />
