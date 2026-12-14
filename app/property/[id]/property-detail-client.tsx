@@ -5,42 +5,53 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BedDouble, Check, MapPin, Ruler } from "lucide-react";
 import {
-  readSavedProperties,
+  getPropertyById,
   type PropertyListing,
 } from "@/lib/properties";
 import ContactOwnerForm from "./contact-owner-form";
 
 type PropertyDetailClientProps = {
   id: string;
-  initialListing: PropertyListing | null;
 };
 
 export default function PropertyDetailClient({
   id,
-  initialListing,
 }: PropertyDetailClientProps) {
-  const [listing, setListing] = useState(initialListing);
-  const [isLoading, setIsLoading] = useState(initialListing === null);
-  const [storageError, setStorageError] = useState("");
+  const [listing, setListing] = useState<PropertyListing | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
-    try {
-      const savedListing = readSavedProperties().find(
-        (property) => property.id === id,
-      );
-      setListing(savedListing ?? initialListing);
-      setStorageError("");
-    } catch (error) {
-      setStorageError(
-        error instanceof Error
-          ? error.message
-          : "Unable to load saved properties.",
-      );
-      setListing(initialListing);
-    } finally {
-      setIsLoading(false);
+    let isCurrent = true;
+
+    async function loadListing() {
+      try {
+        const loadedListing = await getPropertyById(id);
+        if (isCurrent) {
+          setListing(loadedListing);
+          setLoadError("");
+        }
+      } catch (error) {
+        if (isCurrent) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load this property.",
+          );
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
+      }
     }
-  }, [id, initialListing]);
+
+    void loadListing();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [id]);
 
   if (!listing) {
     return (
@@ -49,9 +60,9 @@ export default function PropertyDetailClient({
           <h1 className="text-2xl font-semibold text-[#1d2925]">
             {isLoading ? "Loading property..." : "Property not found"}
           </h1>
-          {storageError && (
+          {loadError && (
             <p role="alert" className="mt-3 text-sm text-red-700">
-              Saved property data could not be loaded: {storageError}
+              {loadError}
             </p>
           )}
           {!isLoading && (
