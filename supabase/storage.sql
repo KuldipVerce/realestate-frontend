@@ -28,8 +28,22 @@ create policy "Anyone can view property images"
   using (bucket_id = 'property-images');
 
 drop policy if exists "Anyone can upload property images" on storage.objects;
-create policy "Anyone can upload property images"
+drop policy if exists "Authenticated users can upload their own property images" on storage.objects;
+create policy "Authenticated users can upload their own property images"
   on storage.objects
   for insert
-  to anon, authenticated
-  with check (bucket_id = 'property-images');
+  to authenticated
+  with check (
+    bucket_id = 'property-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+drop policy if exists "Users can delete their own property images" on storage.objects;
+create policy "Users can delete their own property images"
+  on storage.objects
+  for delete
+  to authenticated
+  using (
+    bucket_id = 'property-images'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );

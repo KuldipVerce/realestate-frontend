@@ -72,6 +72,22 @@ export async function getProperties(): Promise<PropertyListing[]> {
 	return data.map(mapProperty);
 }
 
+export async function getMyProperties(
+	userId: string,
+): Promise<PropertyListing[]> {
+	const { data, error } = await supabase
+	  .from("properties")
+	  .select("*")
+	  .eq("user_id", userId)
+	  .order("created_at", { ascending: false });
+
+	if (error) {
+	  throw new Error(`Unable to load your properties: ${error.message}`);
+	}
+
+	return data.map(mapProperty);
+}
+
 export async function getPropertyById(
 	id: string,
 ): Promise<PropertyListing | null> {
@@ -98,10 +114,12 @@ export async function getPropertyById(
 
 export async function createProperty(
 	property: NewPropertyListing,
+	userId: string,
 ): Promise<PropertyListing> {
 	const { data, error } = await supabase
 		.from("properties")
 		.insert({
+			user_id: userId,
 			title: property.title,
 			city: property.city,
 			location: property.location,
@@ -128,7 +146,30 @@ export async function createProperty(
 	return mapProperty(data);
 }
 
-export async function uploadPropertyImage(file: File): Promise<string> {
+export async function deleteProperty(
+	propertyId: string,
+	userId: string,
+): Promise<void> {
+	const { data, error } = await supabase
+	  .from("properties")
+	  .delete()
+	  .eq("id", propertyId)
+	  .eq("user_id", userId)
+	  .select("id");
+
+	if (error) {
+	  throw new Error(`Unable to delete property: ${error.message}`);
+	}
+
+	if (data.length === 0) {
+	  throw new Error("This property was not found or is not yours to delete.");
+	}
+}
+
+export async function uploadPropertyImage(
+	file: File,
+	userId: string,
+): Promise<string> {
 	if (file.size > MAX_PROPERTY_IMAGE_SIZE) {
 		throw new Error("Please choose an image that is 10 MB or smaller.");
 	}
@@ -140,7 +181,7 @@ export async function uploadPropertyImage(file: File): Promise<string> {
 		);
 	}
 
-	const path = `${crypto.randomUUID()}.${extension}`;
+	const path = `${userId}/${crypto.randomUUID()}.${extension}`;
 	const { data, error } = await supabase.storage
 		.from(PROPERTY_IMAGE_BUCKET)
 		.upload(path, file, {
@@ -150,6 +191,12 @@ export async function uploadPropertyImage(file: File): Promise<string> {
 		});
 
 	if (error) {
+		if (error.message.includes("row-level security policy")) {
+			throw new Error(
+				"Supabase Storage blocked this upload. Run supabase/storage.sql in the project configured by NEXT_PUBLIC_SUPABASE_URL and verify the bucket ID is property-images.",
+			);
+		}
+
 		throw new Error(`Unable to upload property image: ${error.message}`);
 	}
 
