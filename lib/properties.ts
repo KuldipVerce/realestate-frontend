@@ -1,102 +1,208 @@
-import listings from "@/data/property-listings.json";
+import { supabase, type Database } from "@/lib/supabase";
 
 export type PropertyTransaction = "Buy" | "Rent";
 
 export type PropertyListing = {
-  id: string;
-  title: string;
-  city: string;
-  location: string;
-  transaction: PropertyTransaction;
-  bedrooms: number;
-  area: number;
-  price: string;
-  priceValue: number;
-  priceLabel: string;
-  description: string;
-  amenities: string[];
-  gallery: string[];
-  tag: string;
-  image: string;
-  imageAlt: string;
+	id: string;
+	title: string;
+	city: string;
+	location: string;
+	transaction: PropertyTransaction;
+	bedrooms: number;
+	area: number;
+	price: string;
+	priceValue: number;
+	priceLabel: string;
+	description: string;
+	amenities: string[];
+	gallery: string[];
+	tag: string;
+	image: string;
+	imageAlt: string;
 };
 
-export const PROPERTY_STORAGE_KEY = "nestory.user-properties";
-export const PROPERTY_LISTINGS_UPDATED_EVENT = "nestory:property-listings-updated";
+export type NewPropertyListing = Omit<PropertyListing, "id">;
+
 export const DEFAULT_PROPERTY_IMAGE =
-  "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=85";
+	"https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=85";
+export const PROPERTY_IMAGE_BUCKET = "property-images";
+export const MAX_PROPERTY_IMAGE_SIZE = 10 * 1024 * 1024;
 
-function isPropertyListing(value: unknown): value is PropertyListing {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
+type PropertyRow = Database["public"]["Tables"]["properties"]["Row"];
 
-  const property = value as Record<string, unknown>;
+const imageExtensions: Record<string, string> = {
+	"image/avif": "avif",
+	"image/gif": "gif",
+	"image/jpeg": "jpg",
+	"image/png": "png",
+	"image/webp": "webp",
+};
 
-  return (
-    typeof property.id === "string" &&
-    typeof property.title === "string" &&
-    typeof property.city === "string" &&
-    typeof property.location === "string" &&
-    (property.transaction === "Buy" || property.transaction === "Rent") &&
-    typeof property.bedrooms === "number" &&
-    Number.isInteger(property.bedrooms) &&
-    property.bedrooms >= 1 &&
-    property.bedrooms <= 4 &&
-    typeof property.area === "number" &&
-    Number.isFinite(property.area) &&
-    property.area > 0 &&
-    typeof property.price === "string" &&
-    typeof property.priceValue === "number" &&
-    Number.isFinite(property.priceValue) &&
-    property.priceValue > 0 &&
-    typeof property.priceLabel === "string" &&
-    typeof property.description === "string" &&
-    Array.isArray(property.amenities) &&
-    property.amenities.every((amenity) => typeof amenity === "string") &&
-    Array.isArray(property.gallery) &&
-    property.gallery.length > 0 &&
-    property.gallery.every((image) => typeof image === "string") &&
-    typeof property.tag === "string" &&
-    typeof property.image === "string" &&
-    typeof property.imageAlt === "string"
-  );
+function mapProperty(row: PropertyRow): PropertyListing {
+	return {
+		id: row.id,
+		title: row.title,
+		city: row.city,
+		location: row.location,
+		transaction: row.transaction,
+		bedrooms: row.bedrooms,
+		area: row.area,
+		price: row.price,
+		priceValue: row.price_value,
+		priceLabel: row.price_label,
+		description: row.description,
+		amenities: row.amenities,
+		gallery: row.gallery,
+		tag: row.tag,
+		image: row.image,
+		imageAlt: row.image_alt,
+	};
 }
 
-if (!listings.every(isPropertyListing)) {
-  throw new Error("The dummy property data contains an invalid listing.");
+export async function getProperties(): Promise<PropertyListing[]> {
+	const { data, error } = await supabase
+		.from("properties")
+		.select("*")
+		.order("created_at", { ascending: false });
+
+	if (error) {
+		throw new Error(`Unable to load properties: ${error.message}`);
+	}
+
+	return data.map(mapProperty);
 }
 
-export const dummyProperties: PropertyListing[] = listings;
+export async function getMyProperties(
+	userId: string,
+): Promise<PropertyListing[]> {
+	const { data, error } = await supabase
+	  .from("properties")
+	  .select("*")
+	  .eq("user_id", userId)
+	  .order("created_at", { ascending: false });
 
-export function readSavedProperties(): PropertyListing[] {
-  const savedProperties = window.localStorage.getItem(PROPERTY_STORAGE_KEY);
+	if (error) {
+	  throw new Error(`Unable to load your properties: ${error.message}`);
+	}
 
-  if (savedProperties === null) {
-    return [];
-  }
-
-  const parsedProperties: unknown = JSON.parse(savedProperties);
-
-  if (
-    !Array.isArray(parsedProperties) ||
-    !parsedProperties.every(isPropertyListing)
-  ) {
-    throw new Error("Saved property data is invalid. Please clear it and try again.");
-  }
-
-  return parsedProperties;
+	return data.map(mapProperty);
 }
 
-export function saveProperty(property: PropertyListing): void {
-  const savedProperties = readSavedProperties();
-  const nextProperties = [
-    property,
-    ...savedProperties.filter((savedProperty) => savedProperty.id !== property.id),
-  ];
+export async function getPropertyById(
+	id: string,
+): Promise<PropertyListing | null> {
+	if (
+		!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+			id,
+		)
+	) {
+		return null;
+	}
 
-  window.localStorage.setItem(
-    PROPERTY_STORAGE_KEY,
-    JSON.stringify(nextProperties),
-  );
+	const { data, error } = await supabase
+		.from("properties")
+		.select("*")
+		.eq("id", id)
+		.maybeSingle();
+
+	if (error) {
+		throw new Error(`Unable to load property: ${error.message}`);
+	}
+
+	return data ? mapProperty(data) : null;
+}
+
+export async function createProperty(
+	property: NewPropertyListing,
+	userId: string,
+): Promise<PropertyListing> {
+	const { data, error } = await supabase
+		.from("properties")
+		.insert({
+			user_id: userId,
+			title: property.title,
+			city: property.city,
+			location: property.location,
+			transaction: property.transaction,
+			bedrooms: property.bedrooms,
+			area: property.area,
+			price: property.price,
+			price_value: property.priceValue,
+			price_label: property.priceLabel,
+			description: property.description,
+			amenities: property.amenities,
+			gallery: property.gallery,
+			tag: property.tag,
+			image: property.image,
+			image_alt: property.imageAlt,
+		})
+		.select("*")
+		.single();
+
+	if (error) {
+		throw new Error(`Unable to save property: ${error.message}`);
+	}
+
+	return mapProperty(data);
+}
+
+export async function deleteProperty(
+	propertyId: string,
+	userId: string,
+): Promise<void> {
+	const { data, error } = await supabase
+	  .from("properties")
+	  .delete()
+	  .eq("id", propertyId)
+	  .eq("user_id", userId)
+	  .select("id");
+
+	if (error) {
+	  throw new Error(`Unable to delete property: ${error.message}`);
+	}
+
+	if (data.length === 0) {
+	  throw new Error("This property was not found or is not yours to delete.");
+	}
+}
+
+export async function uploadPropertyImage(
+	file: File,
+	userId: string,
+): Promise<string> {
+	if (file.size > MAX_PROPERTY_IMAGE_SIZE) {
+		throw new Error("Please choose an image that is 10 MB or smaller.");
+	}
+
+	const extension = imageExtensions[file.type];
+	if (!extension) {
+		throw new Error(
+			"Use a JPEG, PNG, WebP, GIF, or AVIF image file.",
+		);
+	}
+
+	const path = `${userId}/${crypto.randomUUID()}.${extension}`;
+	const { data, error } = await supabase.storage
+		.from(PROPERTY_IMAGE_BUCKET)
+		.upload(path, file, {
+			cacheControl: "3600",
+			contentType: file.type,
+			upsert: false,
+		});
+
+	if (error) {
+		if (error.message.includes("row-level security policy")) {
+			throw new Error(
+				"Supabase Storage blocked this upload. Run supabase/storage.sql in the project configured by NEXT_PUBLIC_SUPABASE_URL and verify the bucket ID is property-images.",
+			);
+		}
+
+		throw new Error(`Unable to upload property image: ${error.message}`);
+	}
+
+	const { data: publicUrlData } = supabase.storage
+		.from(PROPERTY_IMAGE_BUCKET)
+		.getPublicUrl(data.path);
+
+	return publicUrlData.publicUrl;
 }
