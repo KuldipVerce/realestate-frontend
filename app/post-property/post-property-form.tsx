@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import AmenitiesSelector from "@/components/amenities-selector";
 import {
 	createProperty,
 	DEFAULT_PROPERTY_IMAGE,
@@ -41,6 +42,7 @@ export default function PostPropertyForm() {
 	const [selectedImageFile, setSelectedImageFile] = useState<File | null>(
 		null,
 	);
+	const [amenities, setAmenities] = useState<string[]>([]);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const imageFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -131,7 +133,7 @@ export default function PostPropertyForm() {
 					? `₹${Math.round(priceValue / area).toLocaleString("en-IN")} / sq.ft`
 					: "Monthly rent",
 			description,
-			amenities: [],
+			amenities,
 			gallery: [image],
 			tag: "New listing",
 			image,
@@ -173,6 +175,7 @@ export default function PostPropertyForm() {
 				setErrorMessage("");
 				setImageUrl("");
 				setSelectedImageFile(null);
+				setAmenities([]);
 				if (imageFileInputRef.current) {
 					imageFileInputRef.current.value = "";
 				}
@@ -343,6 +346,11 @@ export default function PostPropertyForm() {
 						</span>
 					)}
 				</label>
+
+				<AmenitiesSelector
+					selectedAmenities={amenities}
+					onChange={setAmenities}
+				/>
 
 				<label className={`${labelClassName} sm:col-span-2`}>
 					Description <span className="text-[#b64a3b]">*</span>

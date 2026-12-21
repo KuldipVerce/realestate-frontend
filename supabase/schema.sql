@@ -24,7 +24,7 @@ alter table public.properties enable row level security;
 grant usage on schema public to anon, authenticated;
 grant select on table public.properties to anon, authenticated;
 revoke insert, update, delete on table public.properties from anon;
-grant insert, delete on table public.properties to authenticated;
+grant insert, update, delete on table public.properties to authenticated;
 
 drop policy if exists "Anyone can read properties" on public.properties;
 create policy "Anyone can read properties"
@@ -47,6 +47,14 @@ create policy "Users can delete their own properties"
   for delete
   to authenticated
   using ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can update their own properties" on public.properties;
+create policy "Users can update their own properties"
+  on public.properties
+  for update
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 insert into public.properties (
   id, title, city, location, "transaction", bedrooms, area, price, price_value,
