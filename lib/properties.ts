@@ -112,6 +112,32 @@ export async function getPropertyById(
 	return data ? mapProperty(data) : null;
 }
 
+export async function getOwnedPropertyById(
+	id: string,
+	userId: string,
+): Promise<PropertyListing | null> {
+	if (
+		!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+			id,
+		)
+	) {
+		return null;
+	}
+
+	const { data, error } = await supabase
+		.from("properties")
+		.select("*")
+		.eq("id", id)
+		.eq("user_id", userId)
+		.maybeSingle();
+
+	if (error) {
+		throw new Error(`Unable to load this property: ${error.message}`);
+	}
+
+	return data ? mapProperty(data) : null;
+}
+
 export async function createProperty(
 	property: NewPropertyListing,
 	userId: string,
@@ -141,6 +167,67 @@ export async function createProperty(
 
 	if (error) {
 		throw new Error(`Unable to save property: ${error.message}`);
+	}
+
+	return mapProperty(data);
+}
+
+export async function updateProperty(
+	id: string,
+	userId: string,
+	property: NewPropertyListing,
+): Promise<PropertyListing> {
+	const { data, error } = await supabase
+		.from("properties")
+		.update({
+			title: property.title,
+			city: property.city,
+			location: property.location,
+			transaction: property.transaction,
+			bedrooms: property.bedrooms,
+			area: property.area,
+			price: property.price,
+			price_value: property.priceValue,
+			price_label: property.priceLabel,
+			description: property.description,
+			amenities: property.amenities,
+			gallery: property.gallery,
+			tag: property.tag,
+			image: property.image,
+			image_alt: property.imageAlt,
+		})
+		.eq("id", id)
+		.eq("user_id", userId)
+		.select("*")
+		.maybeSingle();
+
+	if (error) {
+		throw new Error(`Unable to update property: ${error.message}`);
+	}
+
+	if (!data) {
+		const { data: ownedRow, error: verifyError } = await supabase
+			.from("properties")
+			.select("id")
+			.eq("id", id)
+			.eq("user_id", userId)
+			.maybeSingle();
+
+		if (verifyError) {
+			throw new Error(
+				`Unable to verify property ownership after the update was blocked: ${verifyError.message}`,
+			);
+		}
+
+		if (ownedRow) {
+			throw new Error(
+				"Supabase found your property but blocked the update. Run supabase/auth-migration.sql in this project's SQL Editor to grant authenticated updates and add the owner-only UPDATE policy.",
+			);
+		}
+
+		throw new Error(
+			"This property was not found under your account, so it cannot be edited.",
+		);
 	}
 
 	return mapProperty(data);

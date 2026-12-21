@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, MapPin, Trash2 } from "lucide-react";
+import { ArrowRight, MapPin, Pencil, Trash2 } from "lucide-react";
 import AuthGuard from "@/components/auth-guard";
 import SiteHeader from "@/components/site-header";
 import { useAuth } from "@/components/auth-provider";
@@ -159,7 +159,7 @@ export default function MyPropertiesPage() {
 												{property.city}
 											</span>
 										</p>
-										<div className="mt-4 flex items-center justify-between border-t border-[#edf0ed] pt-4">
+										<div className="mt-4 flex items-center justify-between gap-2 border-t border-[#edf0ed] pt-4">
 											<Link
 												href={`/property/${property.id}`}
 												className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#315d4c] hover:text-[#193d32]"
@@ -167,21 +167,33 @@ export default function MyPropertiesPage() {
 												View details{" "}
 												<ArrowRight size={14} />
 											</Link>
-											<button
-												type="button"
-												disabled={
-													loadingId === property.id
-												}
-												onClick={() =>
-													void handleDelete(property)
-												}
-												className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-											>
-												<Trash2 size={14} />
-												{loadingId === property.id
-													? "Deleting..."
-													: "Delete"}
-											</button>
+											<div className="flex items-center gap-2">
+												<Link
+													href={`/edit-property/${property.id}`}
+													className="inline-flex items-center gap-1.5 rounded-lg border border-[#dce6de] px-3 py-2 text-xs font-semibold text-[#315d4c] transition hover:bg-[#f4f8f5]"
+												>
+													<Pencil size={13} />
+													Edit
+												</Link>
+												<button
+													type="button"
+													disabled={
+														loadingId ===
+														property.id
+													}
+													onClick={() =>
+														void handleDelete(
+															property,
+														)
+													}
+													className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+												>
+													<Trash2 size={14} />
+													{loadingId === property.id
+														? "Deleting..."
+														: "Delete"}
+												</button>
+											</div>
 										</div>
 									</div>
 								</article>
