@@ -130,7 +130,7 @@ export default function MyPropertiesPage() {
 										className="relative block h-[225px] overflow-hidden bg-[#e8ede8]"
 									>
 										<Image
-											src={property.image}
+											src={property.gallery[0] || property.image}
 											alt={property.imageAlt}
 											fill
 											unoptimized={

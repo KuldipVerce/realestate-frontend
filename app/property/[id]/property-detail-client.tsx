@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BedDouble, MapPin, Ruler } from "lucide-react";
@@ -9,6 +8,7 @@ import {
   type PropertyListing,
 } from "@/lib/properties";
 import SiteHeader from "@/components/site-header";
+import PropertyGallery from "@/components/property-gallery";
 import ContactOwnerForm from "./contact-owner-form";
 
 type PropertyDetailClientProps = {
@@ -105,44 +105,13 @@ export default function PropertyDetailClient({
           </p>
         </div>
 
-        <section
-          aria-label="Property photos"
-          className={`grid gap-3 overflow-hidden rounded-2xl ${
-            listing.gallery.length > 1 ? "sm:grid-cols-[1.55fr_1fr]" : ""
-          }`}
-        >
-          <div className="relative min-h-[260px] bg-[#e8ede8] sm:min-h-[440px]">
-            <Image
-              src={listing.gallery[0] ?? listing.image}
-              alt={listing.imageAlt}
-              fill
-              preload
-              unoptimized={!listing.image.startsWith("https://images.unsplash.com/")}
-              sizes="(max-width: 640px) 100vw, 65vw"
-              className="object-cover"
-            />
-          </div>
-          {listing.gallery.length > 1 && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-1 sm:grid-rows-2">
-              {listing.gallery.slice(1, 3).map((photo, index) => (
-                <div
-                  key={`${photo}-${index}`}
-                  className="relative min-h-[150px] bg-[#e8ede8] sm:min-h-[210px]"
-                >
-                  <Image
-                    src={photo}
-                    alt={`${listing.title} interior photo ${index + 2}`}
-                    fill
-                    loading="lazy"
-                    unoptimized={!photo.startsWith("https://images.unsplash.com/")}
-                    sizes="(max-width: 1024px) 50vw, 35vw"
-                    className="object-cover"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        <PropertyGallery
+          images={
+            listing.gallery.length > 0 ? listing.gallery : [listing.image]
+          }
+          imageAlt={listing.imageAlt}
+          propertyTitle={listing.title}
+        />
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.8fr)]">
           <div className="space-y-7">
