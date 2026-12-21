@@ -39,6 +39,9 @@ const imageExtensions: Record<string, string> = {
 };
 
 function mapProperty(row: PropertyRow): PropertyListing {
+	const image = row.image;
+	const gallery = row.gallery?.filter(Boolean) ?? [];
+
 	return {
 		id: row.id,
 		title: row.title,
@@ -52,7 +55,7 @@ function mapProperty(row: PropertyRow): PropertyListing {
 		priceLabel: row.price_label,
 		description: row.description,
 		amenities: row.amenities,
-		gallery: row.gallery,
+		gallery: gallery.length > 0 ? gallery : image ? [image] : [],
 		tag: row.tag,
 		image: row.image,
 		imageAlt: row.image_alt,
@@ -142,6 +145,11 @@ export async function createProperty(
 	property: NewPropertyListing,
 	userId: string,
 ): Promise<PropertyListing> {
+	const gallery =
+		property.gallery.filter(Boolean).length > 0
+			? property.gallery.filter(Boolean)
+			: [property.image];
+	const image = gallery[0] ?? property.image;
 	const { data, error } = await supabase
 		.from("properties")
 		.insert({
@@ -157,9 +165,9 @@ export async function createProperty(
 			price_label: property.priceLabel,
 			description: property.description,
 			amenities: property.amenities,
-			gallery: property.gallery,
+			gallery,
 			tag: property.tag,
-			image: property.image,
+			image,
 			image_alt: property.imageAlt,
 		})
 		.select("*")
@@ -177,6 +185,11 @@ export async function updateProperty(
 	userId: string,
 	property: NewPropertyListing,
 ): Promise<PropertyListing> {
+	const gallery =
+		property.gallery.filter(Boolean).length > 0
+			? property.gallery.filter(Boolean)
+			: [property.image];
+	const image = gallery[0] ?? property.image;
 	const { data, error } = await supabase
 		.from("properties")
 		.update({
@@ -191,9 +204,9 @@ export async function updateProperty(
 			price_label: property.priceLabel,
 			description: property.description,
 			amenities: property.amenities,
-			gallery: property.gallery,
+			gallery,
 			tag: property.tag,
-			image: property.image,
+			image,
 			image_alt: property.imageAlt,
 		})
 		.eq("id", id)
@@ -268,7 +281,14 @@ export async function uploadPropertyImage(
 		);
 	}
 
-	const path = `${userId}/${crypto.randomUUID()}.${extension}`;
+	const safeName =
+		file.name
+			.normalize("NFKD")
+			.toLowerCase()
+			.replace(/[^a-z0-9._-]+/g, "-")
+			.replace(/^[.-]+|[.-]+$/g, "")
+			.slice(-80) || `property-image.${extension}`;
+	const path = `${userId}/${Date.now()}-${safeName}`;
 	const { data, error } = await supabase.storage
 		.from(PROPERTY_IMAGE_BUCKET)
 		.upload(path, file, {
@@ -292,4 +312,47 @@ export async function uploadPropertyImage(
 		.getPublicUrl(data.path);
 
 	return publicUrlData.publicUrl;
+}
+
+export async function deletePropertyImages(
+	imageUrls: string[],
+	userId: string,
+): Promise<void> {
+	const publicPathPrefix = `/storage/v1/object/public/${PROPERTY_IMAGE_BUCKET}/`;
+	const paths = imageUrls.flatMap((imageUrl) => {
+		let parsedUrl: URL;
+		try {
+			parsedUrl = new URL(imageUrl);
+		} catch {
+			return [];
+		}
+
+		const pathStart = parsedUrl.pathname.indexOf(publicPathPrefix);
+		if (pathStart === -1) {
+			return [];
+		}
+
+		const objectPath = decodeURIComponent(
+			parsedUrl.pathname.slice(pathStart + publicPathPrefix.length),
+		);
+		if (objectPath.split("/")[0] !== userId) {
+			throw new Error(
+				"Refusing to delete an image outside your Storage folder.",
+			);
+		}
+
+		return [objectPath];
+	});
+
+	if (paths.length === 0) {
+		return;
+	}
+
+	const { error } = await supabase.storage
+		.from(PROPERTY_IMAGE_BUCKET)
+		.remove(paths);
+
+	if (error) {
+		throw new Error(`Unable to remove old property images: ${error.message}`);
+	}
 }

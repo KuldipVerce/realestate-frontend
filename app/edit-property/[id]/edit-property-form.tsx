@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import AmenitiesSelector from "@/components/amenities-selector";
 import { useAuth } from "@/components/auth-provider";
+import MultiImageUploader from "@/components/multi-image-uploader";
 import {
-  DEFAULT_PROPERTY_IMAGE,
+  deletePropertyImages,
   getOwnedPropertyById,
   type NewPropertyListing,
   type PropertyListing,
@@ -46,9 +47,11 @@ export default function EditPropertyForm({
   const { user } = useAuth();
   const [property, setProperty] = useState<PropertyListing | null>(null);
   const [amenities, setAmenities] = useState<string[]>([]);
-  const [imageUrl, setImageUrl] = useState("");
+  const [gallery, setGallery] = useState<string[]>([]);
+  const [removedSavedImages, setRemovedSavedImages] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
@@ -68,7 +71,13 @@ export default function EditPropertyForm({
           setProperty(ownedProperty);
           if (ownedProperty) {
             setAmenities(ownedProperty.amenities);
-            setImageUrl(ownedProperty.image);
+            setGallery(
+              ownedProperty.gallery.length > 0
+                ? ownedProperty.gallery
+                : ownedProperty.image
+                  ? [ownedProperty.image]
+                  : [],
+            );
           }
         }
       } catch (error) {
@@ -108,7 +117,6 @@ export default function EditPropertyForm({
     const priceValue = Number(getFieldValue(formData, "price"));
     const area = Number(getFieldValue(formData, "area"));
     const description = getFieldValue(formData, "description");
-    const imageInput = getFieldValue(formData, "image");
 
     if (
       !title ||
@@ -126,28 +134,13 @@ export default function EditPropertyForm({
       return;
     }
 
-    let image = DEFAULT_PROPERTY_IMAGE;
-    if (imageInput) {
-      try {
-        const parsedImageUrl = new URL(imageInput);
-        if (
-          parsedImageUrl.protocol !== "https:" &&
-          parsedImageUrl.protocol !== "http:"
-        ) {
-          throw new Error("Image URL must start with http:// or https://.");
-        }
-        image = parsedImageUrl.toString();
-      } catch (error) {
-        setErrorMessage(
-          error instanceof Error && error.message.startsWith("Image URL")
-            ? error.message
-            : "Please enter a valid image URL.",
-        );
-        return;
-      }
+    if (gallery.length === 0) {
+      setErrorMessage("Keep at least one photo for this property.");
+      return;
     }
 
     const transaction: PropertyTransaction = transactionValue;
+    const coverImage = gallery[0] ?? property.image;
     const updatedProperty: NewPropertyListing = {
       title,
       city,
@@ -163,18 +156,34 @@ export default function EditPropertyForm({
           : "Monthly rent",
       description,
       amenities,
-      gallery:
-        image === property.image
-          ? property.gallery
-          : [image],
+      gallery,
       tag: property.tag,
-      image,
+      image: coverImage,
       imageAlt: `${title} property`,
     };
 
     setIsSaving(true);
     try {
-      await updateProperty(property.id, user.id, updatedProperty);
+      const savedProperty = await updateProperty(
+        property.id,
+        user.id,
+        updatedProperty,
+      );
+      setProperty(savedProperty);
+      setGallery(savedProperty.gallery);
+      if (removedSavedImages.length > 0) {
+        try {
+          await deletePropertyImages(removedSavedImages, user.id);
+        } catch (error) {
+          setErrorMessage(
+            `Property changes were saved, but some removed photos could not be deleted from Storage. ${
+              error instanceof Error ? error.message : ""
+            }`,
+          );
+          setIsSaving(false);
+          return;
+        }
+      }
       router.push("/my-properties");
     } catch (error) {
       setErrorMessage(
@@ -308,19 +317,19 @@ export default function EditPropertyForm({
             required
           />
         </label>
-        <label className={`${labelClassName} sm:col-span-2`}>
-          Image URL
-          <input
-            className={inputClassName}
-            name="image"
-            type="url"
-            value={imageUrl}
-            onChange={(event) => setImageUrl(event.target.value)}
-          />
-          <span className="mt-1 block text-[11px] font-normal text-[#89938d]">
-            Keep the current image or provide another HTTP(S) image URL.
-          </span>
-        </label>
+        <MultiImageUploader
+          key={property.id}
+          userId={user?.id ?? ""}
+          initialImages={
+            property.gallery.length > 0
+              ? property.gallery
+              : [property.image]
+          }
+          minImages={1}
+          onChange={setGallery}
+          onUploadStateChange={setIsUploadingPhotos}
+          onRemovedSavedImagesChange={setRemovedSavedImages}
+        />
         <AmenitiesSelector
           selectedAmenities={amenities}
           onChange={setAmenities}
@@ -354,7 +363,7 @@ export default function EditPropertyForm({
         </Link>
         <button
           type="submit"
-          disabled={isSaving}
+          disabled={isSaving || isUploadingPhotos}
           className="h-11 rounded-lg bg-[#214f40] px-6 text-sm font-semibold text-white transition hover:bg-[#193d32] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSaving ? "Saving changes..." : "Save changes"}
