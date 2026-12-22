@@ -165,7 +165,10 @@ export default function PropertyDetailClient({
           </div>
 
           <aside className="lg:sticky lg:top-6 lg:self-start">
-            <ContactOwnerForm propertyTitle={listing.title} />
+            <ContactOwnerForm
+              propertyId={listing.id}
+              propertyTitle={listing.title}
+            />
           </aside>
         </div>
       </div>
