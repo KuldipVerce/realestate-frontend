@@ -8,7 +8,7 @@ import { useAuth } from "@/components/auth-provider";
 
 export default function SiteHeader() {
   const router = useRouter();
-  const { user, isLoading, signOut } = useAuth();
+  const { user, isLoading, role, roleLoading, signOut } = useAuth();
   const [logoutError, setLogoutError] = useState("");
 
   async function handleLogout() {
@@ -66,6 +66,14 @@ export default function SiteHeader() {
               >
                 My Properties
               </Link>
+              {!roleLoading && role === "admin" && (
+                <Link
+                  href="/admin"
+                  className="text-xs font-semibold text-[#315d4c] transition hover:text-[#193d32] sm:text-sm"
+                >
+                  Admin
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={handleLogout}
