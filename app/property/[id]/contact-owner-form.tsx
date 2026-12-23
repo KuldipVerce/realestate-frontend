@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { submitLead } from "@/lib/leads";
 
 type ContactOwnerFormProps = {
@@ -14,10 +14,25 @@ export default function ContactOwnerForm({
 }: ContactOwnerFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCoolingDown, setIsCoolingDown] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const isSubmittingRef = useRef(false);
+  const cooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (cooldownTimerRef.current) {
+        clearTimeout(cooldownTimerRef.current);
+      }
+    },
+    [],
+  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmittingRef.current || isCoolingDown) {
+      return;
+    }
     setErrorMessage("");
 
     const form = event.currentTarget;
@@ -31,8 +46,11 @@ export default function ContactOwnerForm({
       setErrorMessage("Enter your name (2 to 120 characters).");
       return;
     }
-    if (!/^[+]?[\d\s().-]{7,30}$/.test(phone)) {
-      setErrorMessage("Enter a valid phone number.");
+    const normalizedPhone = phone.replace(/[\s().-]/g, "");
+    if (!/^(?:\+91)?[6-9]\d{9}$/.test(normalizedPhone)) {
+      setErrorMessage(
+        "Enter a valid 10-digit Indian mobile number, with or without +91.",
+      );
       return;
     }
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -44,6 +62,7 @@ export default function ContactOwnerForm({
       return;
     }
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
       await submitLead({
@@ -56,11 +75,17 @@ export default function ContactOwnerForm({
       });
       form.reset();
       setSubmitted(true);
+      setIsCoolingDown(true);
+      cooldownTimerRef.current = setTimeout(() => {
+        setIsCoolingDown(false);
+        cooldownTimerRef.current = null;
+      }, 2000);
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : "Unable to send inquiry.",
       );
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   }
@@ -128,8 +153,7 @@ export default function ContactOwnerForm({
               name="phone"
               type="tel"
               required
-              minLength={7}
-              maxLength={30}
+              maxLength={20}
               className={inputClassName}
               placeholder="+91 98765 43210"
             />
@@ -156,10 +180,14 @@ export default function ContactOwnerForm({
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isCoolingDown}
             className="flex h-11 w-full items-center justify-center rounded-lg bg-[#214f40] px-4 text-sm font-semibold text-white transition hover:bg-[#193d32] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214f40]"
           >
-            {isSubmitting ? "Sending inquiry..." : "Send inquiry"}
+            {isSubmitting
+              ? "Sending inquiry..."
+              : isCoolingDown
+                ? "Please wait..."
+                : "Send inquiry"}
           </button>
         </form>
       )}
