@@ -4,34 +4,19 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import AmenitiesSelector from "@/components/amenities-selector";
 import MultiImageUploader from "@/components/multi-image-uploader";
+import PropertyFormFields from "@/components/property-form-fields";
 import {
 	createProperty,
 	DEFAULT_PROPERTY_IMAGE,
 	deletePropertyImages,
 	type NewPropertyListing,
-	type PropertyTransaction,
 } from "@/lib/properties";
+import { getPropertyFormDetails } from "@/lib/property-form";
 import { useAuth } from "@/components/auth-provider";
 
 function getFieldValue(formData: FormData, name: string): string {
 	const value = formData.get(name);
 	return typeof value === "string" ? value.trim() : "";
-}
-
-function formatPrice(price: number, transaction: PropertyTransaction): string {
-	if (transaction === "Rent") {
-		return `₹${price.toLocaleString("en-IN")} / mo`;
-	}
-
-	if (price >= 10000000) {
-		return `₹${(price / 10000000).toFixed(2)} Cr`;
-	}
-
-	if (price >= 100000) {
-		return `₹${(price / 100000).toFixed(1)} L`;
-	}
-
-	return `₹${price.toLocaleString("en-IN")}`;
 }
 
 export default function PostPropertyForm() {
@@ -57,27 +42,18 @@ export default function PostPropertyForm() {
 		const title = getFieldValue(formData, "title");
 		const city = getFieldValue(formData, "city");
 		const location = getFieldValue(formData, "location");
-		const transactionValue = getFieldValue(formData, "transaction");
-		const bedrooms = Number(getFieldValue(formData, "bedrooms"));
-		const priceValue = Number(getFieldValue(formData, "price"));
-		const area = Number(getFieldValue(formData, "area"));
 		const description = getFieldValue(formData, "description");
 
-		if (
-			!title ||
-			!city ||
-			!location ||
-			(transactionValue !== "Buy" && transactionValue !== "Rent") ||
-			![1, 2, 3, 4].includes(bedrooms) ||
-			!Number.isSafeInteger(priceValue) ||
-			priceValue <= 0 ||
-			!Number.isSafeInteger(area) ||
-			area <= 0 ||
-			!description
-		) {
+		if (!title || !city || !location || !description) {
 			setErrorMessage(
 				"Please complete all required fields with valid values.",
 			);
+			return;
+		}
+
+		const propertyDetails = getPropertyFormDetails(formData);
+		if ("error" in propertyDetails) {
+			setErrorMessage(propertyDetails.error);
 			return;
 		}
 
@@ -85,20 +61,11 @@ export default function PostPropertyForm() {
 			gallery.length > 0 ? gallery : [DEFAULT_PROPERTY_IMAGE];
 		const image = propertyGallery[0] ?? DEFAULT_PROPERTY_IMAGE;
 
-		const transaction: PropertyTransaction = transactionValue;
 		const property: NewPropertyListing = {
 			title,
 			city,
 			location,
-			transaction,
-			bedrooms,
-			area,
-			price: formatPrice(priceValue, transaction),
-			priceValue,
-			priceLabel:
-				transaction === "Buy"
-					? `₹${Math.round(priceValue / area).toLocaleString("en-IN")} / sq.ft`
-					: "Monthly rent",
+			...propertyDetails.data,
 			description,
 			amenities,
 			gallery: propertyGallery,
@@ -183,41 +150,6 @@ export default function PostPropertyForm() {
 				</label>
 
 				<label className={labelClassName}>
-					Listing type <span className="text-[#b64a3b]">*</span>
-					<select
-						className={inputClassName}
-						name="transaction"
-						defaultValue=""
-						required
-					>
-						<option value="" disabled>
-							Select Buy or Rent
-						</option>
-						<option value="Buy">Buy</option>
-						<option value="Rent">Rent</option>
-					</select>
-				</label>
-
-				<label className={labelClassName}>
-					BHK <span className="text-[#b64a3b]">*</span>
-					<select
-						className={inputClassName}
-						name="bedrooms"
-						defaultValue=""
-						required
-					>
-						<option value="" disabled>
-							Select bedrooms
-						</option>
-						{[1, 2, 3, 4].map((bedrooms) => (
-							<option key={bedrooms} value={bedrooms}>
-								{bedrooms} BHK
-							</option>
-						))}
-					</select>
-				</label>
-
-				<label className={labelClassName}>
 					Price (₹) <span className="text-[#b64a3b]">*</span>
 					<input
 						className={inputClassName}
@@ -234,19 +166,7 @@ export default function PostPropertyForm() {
 					</span>
 				</label>
 
-				<label className={labelClassName}>
-					Area (sq.ft) <span className="text-[#b64a3b]">*</span>
-					<input
-						className={inputClassName}
-						name="area"
-						type="number"
-						min="1"
-						max="2147483647"
-						step="1"
-						required
-						placeholder="e.g. 1200"
-					/>
-				</label>
+				<PropertyFormFields key={uploaderKey} />
 
 				<MultiImageUploader
 					key={uploaderKey}

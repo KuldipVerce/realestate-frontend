@@ -6,14 +6,15 @@ import { useEffect, useState, type FormEvent } from "react";
 import AmenitiesSelector from "@/components/amenities-selector";
 import { useAuth } from "@/components/auth-provider";
 import MultiImageUploader from "@/components/multi-image-uploader";
+import PropertyFormFields from "@/components/property-form-fields";
 import {
   deletePropertyImages,
   getOwnedPropertyById,
   type NewPropertyListing,
   type PropertyListing,
-  type PropertyTransaction,
   updateProperty,
 } from "@/lib/properties";
+import { getPropertyFormDetails } from "@/lib/property-form";
 
 type EditPropertyFormProps = {
   propertyId: string;
@@ -22,22 +23,6 @@ type EditPropertyFormProps = {
 function getFieldValue(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value.trim() : "";
-}
-
-function formatPrice(
-  priceValue: number,
-  transaction: PropertyTransaction,
-): string {
-  if (transaction === "Rent") {
-    return `₹${priceValue.toLocaleString("en-IN")} / mo`;
-  }
-  if (priceValue >= 10000000) {
-    return `₹${(priceValue / 10000000).toFixed(2)} Cr`;
-  }
-  if (priceValue >= 100000) {
-    return `₹${(priceValue / 100000).toFixed(1)} L`;
-  }
-  return `₹${priceValue.toLocaleString("en-IN")}`;
 }
 
 export default function EditPropertyForm({
@@ -112,25 +97,16 @@ export default function EditPropertyForm({
     const title = getFieldValue(formData, "title");
     const city = getFieldValue(formData, "city");
     const location = getFieldValue(formData, "location");
-    const transactionValue = getFieldValue(formData, "transaction");
-    const bedrooms = Number(getFieldValue(formData, "bedrooms"));
-    const priceValue = Number(getFieldValue(formData, "price"));
-    const area = Number(getFieldValue(formData, "area"));
     const description = getFieldValue(formData, "description");
 
-    if (
-      !title ||
-      !city ||
-      !location ||
-      (transactionValue !== "Buy" && transactionValue !== "Rent") ||
-      ![1, 2, 3, 4].includes(bedrooms) ||
-      !Number.isSafeInteger(priceValue) ||
-      priceValue <= 0 ||
-      !Number.isSafeInteger(area) ||
-      area <= 0 ||
-      !description
-    ) {
+    if (!title || !city || !location || !description) {
       setErrorMessage("Please complete all required fields with valid values.");
+      return;
+    }
+
+    const propertyDetails = getPropertyFormDetails(formData);
+    if ("error" in propertyDetails) {
+      setErrorMessage(propertyDetails.error);
       return;
     }
 
@@ -139,21 +115,12 @@ export default function EditPropertyForm({
       return;
     }
 
-    const transaction: PropertyTransaction = transactionValue;
     const coverImage = gallery[0] ?? property.image;
     const updatedProperty: NewPropertyListing = {
       title,
       city,
       location,
-      transaction,
-      bedrooms,
-      area,
-      price: formatPrice(priceValue, transaction),
-      priceValue,
-      priceLabel:
-        transaction === "Buy"
-          ? `₹${Math.round(priceValue / area).toLocaleString("en-IN")} / sq.ft`
-          : "Monthly rent",
+      ...propertyDetails.data,
       description,
       amenities,
       gallery,
@@ -265,33 +232,6 @@ export default function EditPropertyForm({
           />
         </label>
         <label className={labelClassName}>
-          Listing type
-          <select
-            className={inputClassName}
-            name="transaction"
-            defaultValue={property.transaction}
-            required
-          >
-            <option value="Buy">Buy</option>
-            <option value="Rent">Rent</option>
-          </select>
-        </label>
-        <label className={labelClassName}>
-          BHK
-          <select
-            className={inputClassName}
-            name="bedrooms"
-            defaultValue={property.bedrooms}
-            required
-          >
-            {[1, 2, 3, 4].map((bedrooms) => (
-              <option key={bedrooms} value={bedrooms}>
-                {bedrooms} BHK
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={labelClassName}>
           Price (₹)
           <input
             className={inputClassName}
@@ -304,19 +244,7 @@ export default function EditPropertyForm({
             required
           />
         </label>
-        <label className={labelClassName}>
-          Area (sq.ft)
-          <input
-            className={inputClassName}
-            name="area"
-            type="number"
-            defaultValue={property.area}
-            min="1"
-            max="2147483647"
-            step="1"
-            required
-          />
-        </label>
+        <PropertyFormFields key={property.id} initialValues={property} />
         <MultiImageUploader
           key={property.id}
           userId={user?.id ?? ""}

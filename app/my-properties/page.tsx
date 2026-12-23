@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, MapPin, Pencil, Trash2 } from "lucide-react";
 import AuthGuard from "@/components/auth-guard";
+import PropertyBadges from "@/components/property-badges";
 import SiteHeader from "@/components/site-header";
 import { useAuth } from "@/components/auth-provider";
 import {
@@ -12,6 +13,7 @@ import {
 	getMyProperties,
 	type PropertyListing,
 } from "@/lib/properties";
+import { formatArea, formatPricePerSqft } from "@/lib/property-meta";
 
 export default function MyPropertiesPage() {
 	const { user } = useAuth();
@@ -81,7 +83,7 @@ export default function MyPropertiesPage() {
 								My Properties
 							</h1>
 							<p className="mt-2 text-sm text-[#78827d]">
-								Manage the homes you have posted.
+								Manage the properties you have posted.
 							</p>
 						</div>
 						<Link
@@ -146,6 +148,17 @@ export default function MyPropertiesPage() {
 										<p className="text-[21px] font-bold text-[#1d2925]">
 											{property.price}
 										</p>
+										{property.transaction === "Rent" ? (
+											<p className="mt-1 text-xs text-[#818a85]">
+												Monthly rent
+											</p>
+										) : (
+											formatPricePerSqft(property) && (
+												<p className="mt-1 text-xs text-[#818a85]">
+													{formatPricePerSqft(property)}
+												</p>
+											)
+										)}
 										<h2 className="mt-2 truncate text-sm font-semibold text-[#2c3933]">
 											{property.title}
 										</h2>
@@ -158,6 +171,23 @@ export default function MyPropertiesPage() {
 												{property.location},{" "}
 												{property.city}
 											</span>
+										</p>
+										<div className="mt-3 flex flex-wrap items-center gap-1.5">
+											<span className="rounded-full bg-[#eaf1eb] px-2.5 py-1 text-[10px] font-semibold text-[#436b56]">
+												For {property.transaction}
+											</span>
+											{property.bedrooms > 0 && (
+												<span className="rounded-full bg-[#f1f5f1] px-2.5 py-1 text-[10px] font-semibold text-[#436b56]">
+													{property.bedrooms} BHK
+												</span>
+											)}
+											<PropertyBadges property={property} />
+										</div>
+										<p className="mt-2 text-xs text-[#68736d]">
+											{formatArea(
+												property.area,
+												property.areaUnit,
+											)}
 										</p>
 										<div className="mt-4 flex items-center justify-between gap-2 border-t border-[#edf0ed] pt-4">
 											<Link

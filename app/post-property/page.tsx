@@ -5,7 +5,7 @@ import SiteHeader from "@/components/site-header";
 
 export const metadata: Metadata = {
   title: "Post a property | Nestory",
-  description: "Share your property with people looking for their next home.",
+  description: "Share your residential or commercial property listing.",
 };
 
 export default function PostPropertyPage() {
@@ -23,7 +23,7 @@ export default function PostPropertyPage() {
               Find the right people for your place.
             </h1>
             <p className="mt-3 max-w-[600px] text-sm leading-6 text-[#78827d]">
-              Add a few details and your property will appear in the home listings.
+              Add a few details and your property will appear in the listings.
             </p>
           </div>
           <PostPropertyForm />
