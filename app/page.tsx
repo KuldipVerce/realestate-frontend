@@ -14,7 +14,9 @@ import {
 	Wallet,
 } from "lucide-react";
 import { getProperties, type PropertyListing } from "@/lib/properties";
+import PropertyBadges from "@/components/property-badges";
 import SiteHeader from "@/components/site-header";
+import { formatArea, formatPricePerSqft } from "@/lib/property-meta";
 
 type Filters = {
 	city: string;
@@ -382,14 +384,14 @@ export default function HomePage() {
 							A few good places
 						</p>
 						<h2 className="text-[28px] font-semibold tracking-[-1.2px] text-[#1d2925] sm:text-[34px]">
-							Homes worth a closer look
+							Properties worth a closer look
 						</h2>
 					</div>
 					<a
 						href="#featured-properties"
 						className="mb-1 inline-flex items-center gap-2 text-sm font-semibold text-[#315d4c] transition hover:text-[#193d32]"
 					>
-						Explore all homes
+						Explore all properties
 						<ArrowRight size={16} />
 					</a>
 				</div>
@@ -397,11 +399,11 @@ export default function HomePage() {
 				<div className="mb-5 flex flex-wrap items-center justify-between gap-3">
 					<p className="text-sm text-[#78827d]" aria-live="polite">
 						{isLoading
-							? "Loading available homes..."
+							? "Loading available properties..."
 							: `${visibleListings.length} thoughtfully selected ${
 									visibleListings.length === 1
-										? "home"
-										: "homes"
+										? "property"
+										: "properties"
 								}${
 									filters.city.trim()
 										? ` matching “${filters.city.trim()}”`
@@ -435,6 +437,10 @@ export default function HomePage() {
 						{visibleListings.map((listing, index) => {
 							const coverPhoto =
 								listing.gallery[0] || listing.image;
+							const priceCaption =
+								listing.transaction === "Rent"
+									? "Monthly rent"
+									: formatPricePerSqft(listing);
 							return (
 							<article
 								key={listing.id}
@@ -458,7 +464,7 @@ export default function HomePage() {
 										{listing.tag}
 									</span>
 									<span className="absolute right-4 top-4 rounded-full bg-[#1d2925]/75 px-3 py-1.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-										For {listing.transaction.toLowerCase()}
+										For {listing.transaction}
 									</span>
 									{listing.gallery.length > 1 && (
 										<span className="absolute bottom-4 right-4 rounded-full bg-[#1d2925]/75 px-3 py-1.5 text-[10px] font-semibold text-white backdrop-blur-sm">
@@ -472,13 +478,17 @@ export default function HomePage() {
 											<p className="text-[21px] font-bold tracking-[-0.7px] text-[#1d2925]">
 												{listing.price}
 											</p>
-											<p className="mt-1 text-[12px] text-[#818a85]">
-												{listing.priceLabel}
-											</p>
+											{priceCaption && (
+												<p className="mt-1 text-[12px] text-[#818a85]">
+													{priceCaption}
+												</p>
+											)}
 										</div>
-										<span className="rounded-lg bg-[#f1f5f1] px-2.5 py-1.5 text-[11px] font-semibold text-[#436b56]">
-											{listing.bedrooms} BHK
-										</span>
+										{listing.bedrooms > 0 && (
+											<span className="rounded-lg bg-[#f1f5f1] px-2.5 py-1.5 text-[11px] font-semibold text-[#436b56]">
+												{listing.bedrooms} BHK
+											</span>
+										)}
 									</div>
 									<h3 className="mt-4 truncate text-[14px] font-semibold text-[#2c3933]">
 										{listing.title}
@@ -492,13 +502,16 @@ export default function HomePage() {
 											{listing.location}, {listing.city}
 										</span>
 									</p>
+									<div className="mt-3">
+										<PropertyBadges property={listing} />
+									</div>
 									<div className="my-4 border-t border-[#edf0ed]" />
 									<div className="flex items-center justify-between">
 										<span className="text-[12px] font-medium text-[#68736d]">
-											{listing.area.toLocaleString(
-												"en-IN",
-											)}{" "}
-											sq.ft
+											{formatArea(
+												listing.area,
+												listing.areaUnit,
+											)}
 										</span>
 										<Link
 											href={`/property/${listing.id}`}

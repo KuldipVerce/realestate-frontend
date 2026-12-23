@@ -3,22 +3,41 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, MapPin, Pencil, Trash2 } from "lucide-react";
+import {
+	ArrowRight,
+	MapPin,
+	Pause,
+	Pencil,
+	Play,
+	ShieldCheck,
+	Trash2,
+} from "lucide-react";
 import AuthGuard from "@/components/auth-guard";
+import PropertyBadges from "@/components/property-badges";
+import PropertyLifecycleBadges from "@/components/property-lifecycle-badges";
 import SiteHeader from "@/components/site-header";
 import { useAuth } from "@/components/auth-provider";
 import {
 	deleteProperty,
 	getMyProperties,
 	type PropertyListing,
+	updateOwnedListingStatus,
 } from "@/lib/properties";
+import {
+	formatArea,
+	formatPricePerSqft,
+	LISTING_STATUS_LABELS,
+} from "@/lib/property-meta";
+import type { ListingStatus } from "@/lib/property-types";
 
 export default function MyPropertiesPage() {
 	const { user } = useAuth();
 	const [properties, setProperties] = useState<PropertyListing[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [loadingId, setLoadingId] = useState<string | null>(null);
+	const [statusLoadingId, setStatusLoadingId] = useState<string | null>(null);
 	const [errorMessage, setErrorMessage] = useState("");
+	const [feedbackMessage, setFeedbackMessage] = useState("");
 
 	const loadProperties = useCallback(async () => {
 		if (!user) {
@@ -51,6 +70,7 @@ export default function MyPropertiesPage() {
 
 		setLoadingId(property.id);
 		setErrorMessage("");
+		setFeedbackMessage("");
 		try {
 			await deleteProperty(property.id, user.id);
 			setProperties((current) =>
@@ -64,6 +84,42 @@ export default function MyPropertiesPage() {
 			);
 		} finally {
 			setLoadingId(null);
+		}
+	}
+
+	async function updateListingStatus(
+		property: PropertyListing,
+		listingStatus: ListingStatus,
+	) {
+		if (!user || statusLoadingId) {
+			return;
+		}
+
+		setStatusLoadingId(property.id);
+		setErrorMessage("");
+		setFeedbackMessage("");
+		try {
+			const updatedProperty = await updateOwnedListingStatus(
+				property.id,
+				user.id,
+				listingStatus,
+			);
+			setProperties((current) =>
+				current.map((item) =>
+					item.id === updatedProperty.id ? updatedProperty : item,
+				),
+			);
+			setFeedbackMessage(
+				`Listing status changed to ${LISTING_STATUS_LABELS[listingStatus]}.`,
+			);
+		} catch (error) {
+			setErrorMessage(
+				error instanceof Error
+					? error.message
+					: "Unable to update listing status.",
+			);
+		} finally {
+			setStatusLoadingId(null);
 		}
 	}
 
@@ -81,7 +137,7 @@ export default function MyPropertiesPage() {
 								My Properties
 							</h1>
 							<p className="mt-2 text-sm text-[#78827d]">
-								Manage the homes you have posted.
+								Manage the properties you have posted.
 							</p>
 						</div>
 						<Link
@@ -98,6 +154,14 @@ export default function MyPropertiesPage() {
 							className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
 						>
 							{errorMessage}
+						</p>
+					)}
+					{feedbackMessage && (
+						<p
+							role="status"
+							className="mb-5 rounded-xl border border-[#d7e8dc] bg-[#f2f7f3] px-4 py-3 text-sm text-[#315d4c]"
+						>
+							{feedbackMessage}
 						</p>
 					)}
 
@@ -146,6 +210,17 @@ export default function MyPropertiesPage() {
 										<p className="text-[21px] font-bold text-[#1d2925]">
 											{property.price}
 										</p>
+										{property.transaction === "Rent" ? (
+											<p className="mt-1 text-xs text-[#818a85]">
+												Monthly rent
+											</p>
+										) : (
+											formatPricePerSqft(property) && (
+												<p className="mt-1 text-xs text-[#818a85]">
+													{formatPricePerSqft(property)}
+												</p>
+											)
+										)}
 										<h2 className="mt-2 truncate text-sm font-semibold text-[#2c3933]">
 											{property.title}
 										</h2>
@@ -158,6 +233,38 @@ export default function MyPropertiesPage() {
 												{property.location},{" "}
 												{property.city}
 											</span>
+										</p>
+										<div className="mt-3 flex flex-wrap items-center gap-1.5">
+											<span className="rounded-full bg-[#eaf1eb] px-2.5 py-1 text-[10px] font-semibold text-[#436b56]">
+												For {property.transaction}
+											</span>
+											{property.bedrooms > 0 && (
+												<span className="rounded-full bg-[#f1f5f1] px-2.5 py-1 text-[10px] font-semibold text-[#436b56]">
+													{property.bedrooms} BHK
+												</span>
+											)}
+											<PropertyBadges property={property} />
+										</div>
+										<div className="mt-2">
+											<PropertyLifecycleBadges
+												property={property}
+											/>
+										</div>
+										{property.moderationStatus ===
+											"rejected" &&
+											property.moderationNotes && (
+												<p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-800">
+													<span className="font-semibold">
+														Admin note:{" "}
+													</span>
+													{property.moderationNotes}
+												</p>
+											)}
+										<p className="mt-2 text-xs text-[#68736d]">
+											{formatArea(
+												property.area,
+												property.areaUnit,
+											)}
 										</p>
 										<div className="mt-4 flex items-center justify-between gap-2 border-t border-[#edf0ed] pt-4">
 											<Link
@@ -195,6 +302,103 @@ export default function MyPropertiesPage() {
 												</button>
 											</div>
 										</div>
+										<div className="mt-3 flex flex-wrap gap-2">
+												{property.listingStatus ===
+													"draft" && (
+													<button
+														type="button"
+														disabled={
+															statusLoadingId !==
+																null ||
+															loadingId ===
+																property.id
+														}
+														onClick={() =>
+															void updateListingStatus(
+																property,
+																"active",
+															)
+														}
+														className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#214f40] px-3 text-xs font-semibold text-white transition hover:bg-[#193d32] disabled:cursor-not-allowed disabled:opacity-60"
+													>
+														<ShieldCheck size={14} />
+														Submit for Review
+													</button>
+												)}
+												{property.listingStatus ===
+													"active" && (
+													<>
+														<button
+															type="button"
+															disabled={
+																statusLoadingId !==
+																	null ||
+																loadingId ===
+																	property.id
+															}
+															onClick={() =>
+																void updateListingStatus(
+																	property,
+																	"paused",
+																)
+															}
+															className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#dce6de] px-3 text-xs font-semibold text-[#315d4c] transition hover:bg-[#f4f8f5] disabled:cursor-not-allowed disabled:opacity-60"
+														>
+															<Pause size={14} />
+															Pause
+														</button>
+														<button
+															type="button"
+															disabled={
+																statusLoadingId !==
+																	null ||
+																loadingId ===
+																	property.id
+															}
+															onClick={() =>
+																void updateListingStatus(
+																	property,
+																	property.transaction ===
+																		"Buy"
+																		? "sold"
+																		: "rented",
+																)
+															}
+															className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#dce6de] px-3 text-xs font-semibold text-[#315d4c] transition hover:bg-[#f4f8f5] disabled:cursor-not-allowed disabled:opacity-60"
+														>
+															{property.transaction ===
+															"Buy"
+																? "Mark as Sold"
+																: "Mark as Rented"}
+														</button>
+													</>
+												)}
+												{[
+													"paused",
+													"sold",
+													"rented",
+												].includes(property.listingStatus) && (
+													<button
+														type="button"
+														disabled={
+															statusLoadingId !==
+																null ||
+															loadingId ===
+																property.id
+														}
+														onClick={() =>
+															void updateListingStatus(
+																property,
+																"active",
+															)
+														}
+														className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#214f40] px-3 text-xs font-semibold text-white transition hover:bg-[#193d32] disabled:cursor-not-allowed disabled:opacity-60"
+													>
+														<Play size={14} />
+														Reactivate
+													</button>
+												)}
+											</div>
 									</div>
 								</article>
 							))}

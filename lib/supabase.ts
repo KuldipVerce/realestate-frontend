@@ -1,4 +1,17 @@
 import { createClient } from "@supabase/supabase-js";
+import type {
+  AreaUnit,
+  Furnishing,
+  ListingStatus,
+  ModerationStatus,
+  OwnershipType,
+  PostedBy,
+  PossessionStatus,
+  PropertyAge,
+  PropertyCategory,
+  PropertyFacing,
+  PropertyType,
+} from "@/lib/property-types";
 
 type PropertyRow = {
   id: string;
@@ -19,13 +32,84 @@ type PropertyRow = {
   image: string;
   image_alt: string;
   created_at: string;
+  property_category: PropertyCategory | null;
+  property_type: PropertyType | null;
+  society_name: string | null;
+  pincode: string | null;
+  bathrooms: number | null;
+  balconies: number | null;
+  carpet_area: number | null;
+  built_up_area: number | null;
+  plot_area: number | null;
+  area_unit: AreaUnit | null;
+  furnishing: Furnishing | null;
+  facing: PropertyFacing | null;
+  floor_number: number | null;
+  total_floors: number | null;
+  property_age: PropertyAge | null;
+  possession_status: PossessionStatus | null;
+  possession_date: string | null;
+  available_from: string | null;
+  ownership_type: OwnershipType | null;
+  covered_parking: number | null;
+  open_parking: number | null;
+  price_negotiable: boolean | null;
+  security_deposit: number | null;
+  maintenance_charges: number | null;
+  posted_by: PostedBy | null;
+  rera_id: string | null;
+  listing_status: ListingStatus;
+  moderation_status: ModerationStatus;
+  is_verified: boolean;
+  moderation_notes: string | null;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+  updated_at: string;
 };
 
-type PropertyInsert = Omit<PropertyRow, "id" | "created_at" | "user_id"> & {
+type OptionalPropertyColumn =
+  | "property_category"
+  | "property_type"
+  | "society_name"
+  | "pincode"
+  | "bathrooms"
+  | "balconies"
+  | "carpet_area"
+  | "built_up_area"
+  | "plot_area"
+  | "area_unit"
+  | "furnishing"
+  | "facing"
+  | "floor_number"
+  | "total_floors"
+  | "property_age"
+  | "possession_status"
+  | "possession_date"
+  | "available_from"
+  | "ownership_type"
+  | "covered_parking"
+  | "open_parking"
+  | "price_negotiable"
+  | "security_deposit"
+  | "maintenance_charges"
+  | "posted_by"
+  | "rera_id"
+  | "listing_status"
+  | "moderation_status"
+  | "is_verified"
+  | "moderation_notes"
+  | "reviewed_at"
+  | "reviewed_by"
+  | "updated_at";
+
+type PropertyInsert = Omit<
+  PropertyRow,
+  "id" | "created_at" | "user_id" | OptionalPropertyColumn
+> & {
   id?: string;
   user_id: string;
   created_at?: string;
-};
+} & Partial<Pick<PropertyRow, OptionalPropertyColumn>>;
 
 export type LeadStatus = "unverified" | "verified" | "false_lead";
 

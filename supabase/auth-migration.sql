@@ -1,6 +1,23 @@
 alter table public.properties
   add column if not exists user_id uuid references auth.users(id) on delete set null;
 
+create table if not exists public.user_roles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  role text not null check (role in ('admin')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.user_roles enable row level security;
+grant select on table public.user_roles to anon, authenticated;
+revoke insert, update, delete on table public.user_roles from anon, authenticated;
+
+drop policy if exists "Users can read their own role" on public.user_roles;
+create policy "Users can read their own role"
+  on public.user_roles
+  for select
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
 alter table public.properties enable row level security;
 
 grant usage on schema public to anon, authenticated;
@@ -9,11 +26,24 @@ revoke insert, update, delete on table public.properties from anon;
 grant insert, update, delete on table public.properties to authenticated;
 
 drop policy if exists "Anyone can read properties" on public.properties;
-create policy "Anyone can read properties"
+drop policy if exists "Public and owners/admins can read properties" on public.properties;
+create policy "Public and owners/admins can read properties"
   on public.properties
   for select
   to anon, authenticated
-  using (true);
+  using (
+    (
+      listing_status = 'active'
+      and moderation_status = 'approved'
+    )
+    or user_id = (select auth.uid())
+    or exists (
+      select 1
+      from public.user_roles
+      where user_id = (select auth.uid())
+        and role = 'admin'
+    )
+  );
 
 drop policy if exists "Anyone can post properties" on public.properties;
 drop policy if exists "Authenticated users can post their own properties" on public.properties;
@@ -37,6 +67,42 @@ create policy "Users can update their own properties"
   to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Admins can update properties" on public.properties;
+create policy "Admins can update properties"
+  on public.properties
+  for update
+  to authenticated
+  using (
+    exists (
+      select 1
+      from public.user_roles
+      where user_id = (select auth.uid())
+        and role = 'admin'
+    )
+  )
+  with check (
+    exists (
+      select 1
+      from public.user_roles
+      where user_id = (select auth.uid())
+        and role = 'admin'
+    )
+  );
+
+drop policy if exists "Admins can delete properties" on public.properties;
+create policy "Admins can delete properties"
+  on public.properties
+  for delete
+  to authenticated
+  using (
+    exists (
+      select 1
+      from public.user_roles
+      where user_id = (select auth.uid())
+        and role = 'admin'
+    )
+  );
 
 insert into storage.buckets (
   id,

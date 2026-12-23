@@ -6,13 +6,19 @@ import { AlertTriangle, ShieldCheck } from "lucide-react";
 import SiteHeader from "@/components/site-header";
 import { useAuth } from "@/components/auth-provider";
 import LeadsDataTable from "@/components/admin/leads-data-table";
+import PropertiesModeration from "@/components/admin/properties-moderation";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getLeads, type Lead } from "@/lib/leads";
+import {
+  getPropertiesForModeration,
+  type PropertyListing,
+} from "@/lib/properties";
 
 function AdminLoading() {
   return (
-    <div className="space-y-5" aria-label="Loading admin leads">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[1, 2, 3, 4].map((item) => (
+    <div className="space-y-5" aria-label="Loading admin panel">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {[1, 2, 3, 4, 5].map((item) => (
           <div
             key={item}
             className="h-28 animate-pulse rounded-2xl border border-[#e7ebe8] bg-white"
@@ -30,6 +36,9 @@ export default function AdminPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [isLoadingLeads, setIsLoadingLeads] = useState(true);
   const [leadsError, setLeadsError] = useState("");
+  const [properties, setProperties] = useState<PropertyListing[]>([]);
+  const [isLoadingProperties, setIsLoadingProperties] = useState(true);
+  const [propertiesError, setPropertiesError] = useState("");
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -55,9 +64,33 @@ export default function AdminPage() {
     }
   }, [role, user]);
 
+  const loadProperties = useCallback(async () => {
+    if (!user || role !== "admin") {
+      return;
+    }
+
+    setIsLoadingProperties(true);
+    setPropertiesError("");
+    try {
+      setProperties(await getPropertiesForModeration());
+    } catch (error) {
+      setPropertiesError(
+        error instanceof Error
+          ? error.message
+          : "Unable to load properties for moderation.",
+      );
+    } finally {
+      setIsLoadingProperties(false);
+    }
+  }, [role, user]);
+
   useEffect(() => {
     void loadLeads();
   }, [loadLeads]);
+
+  useEffect(() => {
+    void loadProperties();
+  }, [loadProperties]);
 
   const isCheckingAccess = isLoading || (Boolean(user) && roleLoading);
 
@@ -101,36 +134,70 @@ export default function AdminPage() {
           <>
             <div className="mb-7">
               <p className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-[#688573]">
-                Lead management
+                Property & lead management
               </p>
               <h1 className="text-3xl font-semibold tracking-[-1.2px] text-[#1d2925] sm:text-[38px]">
                 Admin Panel
               </h1>
               <p className="mt-2 text-sm text-[#78827d]">
-                Review, verify, and manage property inquiries.
+                Review property listings and manage property inquiries.
               </p>
             </div>
 
-            {leadsError ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                <p role="alert">{leadsError}</p>
-                <button
-                  type="button"
-                  onClick={() => void loadLeads()}
-                  className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-800 transition hover:bg-red-100"
-                >
-                  Try again
-                </button>
-              </div>
-            ) : isLoadingLeads ? (
-              <AdminLoading />
-            ) : (
-              <LeadsDataTable
-                leads={leads}
-                adminUserId={user.id}
-                onLeadsChange={setLeads}
-              />
-            )}
+            <Tabs defaultValue="leads">
+              <TabsList aria-label="Admin sections">
+                <TabsTrigger value="leads">Leads</TabsTrigger>
+                <TabsTrigger value="properties">
+                  Properties Moderation
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="leads" forceMount className="mt-6">
+                {leadsError ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <p role="alert">{leadsError}</p>
+                    <button
+                      type="button"
+                      onClick={() => void loadLeads()}
+                      className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-800 transition hover:bg-red-100"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : isLoadingLeads ? (
+                  <AdminLoading />
+                ) : (
+                  <LeadsDataTable
+                    leads={leads}
+                    adminUserId={user.id}
+                    onLeadsChange={setLeads}
+                  />
+                )}
+              </TabsContent>
+
+              <TabsContent value="properties" className="mt-6">
+                {propertiesError ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <p role="alert">{propertiesError}</p>
+                    <button
+                      type="button"
+                      onClick={() => void loadProperties()}
+                      className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-800 transition hover:bg-red-100"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : isLoadingProperties ? (
+                  <AdminLoading />
+                ) : (
+                  <PropertiesModeration
+                    properties={properties}
+                    adminUserId={user.id}
+                    onPropertiesChange={setProperties}
+                  />
+                )}
+              </TabsContent>
+            </Tabs>
           </>
         )}
       </div>

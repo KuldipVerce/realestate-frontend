@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { supabase } from "@/lib/supabase";
@@ -14,6 +15,14 @@ export default function LoginForm() {
   const [errorMessage, setErrorMessage] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("passwordUpdated")) {
+      setStatusMessage(
+        "Your password has been updated. You can now log in with your new password.",
+      );
+    }
+  }, []);
 
   useEffect(() => {
     if (!isLoading && user) {
@@ -139,6 +148,17 @@ export default function LoginForm() {
             placeholder="At least 6 characters"
           />
         </label>
+
+        {mode === "login" && (
+          <div className="-mt-2 text-right">
+            <Link
+              href="/forgot-password"
+              className="text-xs font-semibold text-[#315d4c] underline-offset-2 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+        )}
 
         {errorMessage && (
           <p
