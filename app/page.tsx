@@ -432,18 +432,21 @@ export default function HomePage() {
 					</p>
 				) : visibleListings.length > 0 ? (
 					<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-						{visibleListings.map((listing, index) => (
+						{visibleListings.map((listing, index) => {
+							const coverPhoto =
+								listing.gallery[0] || listing.image;
+							return (
 							<article
 								key={listing.id}
 								className="group overflow-hidden rounded-[18px] border border-[#e9edea] bg-white shadow-[0_2px_8px_rgba(25,48,37,0.025)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_14px_36px_rgba(25,48,37,0.1)]"
 							>
-								<div className="relative h-[225px] overflow-hidden bg-[#e8ede8]">
+								<div className="relative aspect-[16/10] overflow-hidden bg-[#e8ede8]">
 									<Image
-										src={listing.image}
+										src={coverPhoto}
 										alt={listing.imageAlt}
 										fill
 										unoptimized={
-											!listing.image.startsWith(
+											!coverPhoto.startsWith(
 												"https://images.unsplash.com/",
 											)
 										}
@@ -457,6 +460,11 @@ export default function HomePage() {
 									<span className="absolute right-4 top-4 rounded-full bg-[#1d2925]/75 px-3 py-1.5 text-[10px] font-semibold text-white backdrop-blur-sm">
 										For {listing.transaction.toLowerCase()}
 									</span>
+									{listing.gallery.length > 1 && (
+										<span className="absolute bottom-4 right-4 rounded-full bg-[#1d2925]/75 px-3 py-1.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+											{listing.gallery.length} photos
+										</span>
+									)}
 								</div>
 								<div className="p-5">
 									<div className="flex items-start justify-between gap-3">
@@ -502,7 +510,8 @@ export default function HomePage() {
 									</div>
 								</div>
 							</article>
-						))}
+							);
+						})}
 					</div>
 				) : (
 					<div className="rounded-2xl border border-dashed border-[#d9e1db] bg-white px-6 py-14 text-center">
