@@ -1,37 +1,24 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AmenitiesSelector from "@/components/amenities-selector";
 import MultiImageUploader from "@/components/multi-image-uploader";
+import PropertyFormFields from "@/components/property-form-fields";
 import {
 	createProperty,
 	DEFAULT_PROPERTY_IMAGE,
 	deletePropertyImages,
 	type NewPropertyListing,
-	type PropertyTransaction,
 } from "@/lib/properties";
+import type { ListingStatus } from "@/lib/property-types";
+import { getPropertyFormDetails } from "@/lib/property-form";
 import { useAuth } from "@/components/auth-provider";
 
 function getFieldValue(formData: FormData, name: string): string {
 	const value = formData.get(name);
 	return typeof value === "string" ? value.trim() : "";
-}
-
-function formatPrice(price: number, transaction: PropertyTransaction): string {
-	if (transaction === "Rent") {
-		return `₹${price.toLocaleString("en-IN")} / mo`;
-	}
-
-	if (price >= 10000000) {
-		return `₹${(price / 10000000).toFixed(2)} Cr`;
-	}
-
-	if (price >= 100000) {
-		return `₹${(price / 100000).toFixed(1)} L`;
-	}
-
-	return `₹${price.toLocaleString("en-IN")}`;
 }
 
 export default function PostPropertyForm() {
@@ -43,41 +30,40 @@ export default function PostPropertyForm() {
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
 	const [uploaderKey, setUploaderKey] = useState(0);
+	const [successMessage, setSuccessMessage] = useState("");
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		setErrorMessage("");
+		setSuccessMessage("");
 		if (!user) {
 			router.replace("/login");
 			return;
 		}
 
+		const submitter = (event.nativeEvent as SubmitEvent).submitter;
+		const listingStatus: ListingStatus =
+			submitter instanceof HTMLButtonElement &&
+			submitter.value === "draft"
+				? "draft"
+				: "active";
 		const form = event.currentTarget;
 		const formData = new FormData(form);
 		const title = getFieldValue(formData, "title");
 		const city = getFieldValue(formData, "city");
 		const location = getFieldValue(formData, "location");
-		const transactionValue = getFieldValue(formData, "transaction");
-		const bedrooms = Number(getFieldValue(formData, "bedrooms"));
-		const priceValue = Number(getFieldValue(formData, "price"));
-		const area = Number(getFieldValue(formData, "area"));
 		const description = getFieldValue(formData, "description");
 
-		if (
-			!title ||
-			!city ||
-			!location ||
-			(transactionValue !== "Buy" && transactionValue !== "Rent") ||
-			![1, 2, 3, 4].includes(bedrooms) ||
-			!Number.isSafeInteger(priceValue) ||
-			priceValue <= 0 ||
-			!Number.isSafeInteger(area) ||
-			area <= 0 ||
-			!description
-		) {
+		if (!title || !city || !location || !description) {
 			setErrorMessage(
 				"Please complete all required fields with valid values.",
 			);
+			return;
+		}
+
+		const propertyDetails = getPropertyFormDetails(formData);
+		if ("error" in propertyDetails) {
+			setErrorMessage(propertyDetails.error);
 			return;
 		}
 
@@ -85,32 +71,33 @@ export default function PostPropertyForm() {
 			gallery.length > 0 ? gallery : [DEFAULT_PROPERTY_IMAGE];
 		const image = propertyGallery[0] ?? DEFAULT_PROPERTY_IMAGE;
 
-		const transaction: PropertyTransaction = transactionValue;
 		const property: NewPropertyListing = {
 			title,
 			city,
 			location,
-			transaction,
-			bedrooms,
-			area,
-			price: formatPrice(priceValue, transaction),
-			priceValue,
-			priceLabel:
-				transaction === "Buy"
-					? `₹${Math.round(priceValue / area).toLocaleString("en-IN")} / sq.ft`
-					: "Monthly rent",
+			...propertyDetails.data,
 			description,
 			amenities,
 			gallery: propertyGallery,
-			tag: "New listing",
 			image,
 			imageAlt: `${title} property`,
 		};
 
 		setIsSubmitting(true);
 		try {
-			await createProperty(property, user.id);
-			router.push("/");
+			const savedProperty = await createProperty(
+				property,
+				user.id,
+				listingStatus,
+			);
+			setSuccessMessage(
+				savedProperty.moderationStatus === "approved" &&
+					savedProperty.listingStatus === "active"
+					? "Your property has been approved and is now live."
+					: savedProperty.listingStatus === "draft"
+						? "Your draft has been saved. It is not public; submit it for review when it is ready."
+						: "Your property was submitted for review. It will remain pending and won't be public until an admin approves it.",
+			);
 		} catch (error) {
 			setErrorMessage(
 				error instanceof Error
@@ -124,6 +111,28 @@ export default function PostPropertyForm() {
 	const inputClassName =
 		"mt-1.5 h-11 w-full rounded-lg border border-[#dfe5e0] bg-white px-3 text-sm text-[#1d2925] outline-none transition placeholder:text-[#a3aaa5] focus:border-[#668b72] focus:ring-2 focus:ring-[#668b72]/15";
 	const labelClassName = "block text-xs font-semibold text-[#46544c]";
+
+	if (successMessage) {
+		return (
+			<section
+				role="status"
+				className="rounded-2xl border border-[#d7e8dc] bg-white p-6 shadow-[0_8px_24px_rgba(25,48,37,0.04)] sm:p-8"
+			>
+				<h2 className="text-xl font-semibold text-[#1d2925]">
+					Property saved
+				</h2>
+				<p className="mt-2 text-sm leading-6 text-[#315d4c]">
+					{successMessage}
+				</p>
+				<Link
+					href="/my-properties"
+					className="mt-5 inline-flex h-11 items-center justify-center rounded-lg bg-[#214f40] px-5 text-sm font-semibold text-white transition hover:bg-[#193d32]"
+				>
+					View My Properties
+				</Link>
+			</section>
+		);
+	}
 
 	return (
 		<form
@@ -183,41 +192,6 @@ export default function PostPropertyForm() {
 				</label>
 
 				<label className={labelClassName}>
-					Listing type <span className="text-[#b64a3b]">*</span>
-					<select
-						className={inputClassName}
-						name="transaction"
-						defaultValue=""
-						required
-					>
-						<option value="" disabled>
-							Select Buy or Rent
-						</option>
-						<option value="Buy">Buy</option>
-						<option value="Rent">Rent</option>
-					</select>
-				</label>
-
-				<label className={labelClassName}>
-					BHK <span className="text-[#b64a3b]">*</span>
-					<select
-						className={inputClassName}
-						name="bedrooms"
-						defaultValue=""
-						required
-					>
-						<option value="" disabled>
-							Select bedrooms
-						</option>
-						{[1, 2, 3, 4].map((bedrooms) => (
-							<option key={bedrooms} value={bedrooms}>
-								{bedrooms} BHK
-							</option>
-						))}
-					</select>
-				</label>
-
-				<label className={labelClassName}>
 					Price (₹) <span className="text-[#b64a3b]">*</span>
 					<input
 						className={inputClassName}
@@ -234,19 +208,7 @@ export default function PostPropertyForm() {
 					</span>
 				</label>
 
-				<label className={labelClassName}>
-					Area (sq.ft) <span className="text-[#b64a3b]">*</span>
-					<input
-						className={inputClassName}
-						name="area"
-						type="number"
-						min="1"
-						max="2147483647"
-						step="1"
-						required
-						placeholder="e.g. 1200"
-					/>
-				</label>
+				<PropertyFormFields key={uploaderKey} />
 
 				<MultiImageUploader
 					key={uploaderKey}
@@ -292,9 +254,20 @@ export default function PostPropertyForm() {
 				<button
 					type="submit"
 					disabled={isSubmitting || isUploadingPhotos}
-					className="h-11 rounded-lg bg-[#214f40] px-6 text-sm font-semibold text-white transition hover:bg-[#193d32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214f40]"
+					name="listing_status"
+					value="active"
+					className="h-11 rounded-lg bg-[#214f40] px-6 text-sm font-semibold text-white transition hover:bg-[#193d32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214f40] disabled:cursor-not-allowed disabled:opacity-60"
 				>
-					{isSubmitting ? "Saving property..." : "Post property"}
+					{isSubmitting ? "Saving property..." : "Submit for Review"}
+				</button>
+				<button
+					type="submit"
+					disabled={isSubmitting || isUploadingPhotos}
+					name="listing_status"
+					value="draft"
+					className="h-11 rounded-lg border border-[#dce6de] px-5 text-sm font-semibold text-[#315d4c] transition hover:bg-[#f4f8f5] disabled:cursor-not-allowed disabled:opacity-60"
+				>
+					{isSubmitting ? "Saving property..." : "Save as Draft"}
 				</button>
 			</div>
 		</form>
