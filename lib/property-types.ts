@@ -1,4 +1,6 @@
 export type PropertyTransaction = "Buy" | "Rent";
+export type ListingStatus = "draft" | "active" | "paused" | "sold" | "rented";
+export type ModerationStatus = "pending" | "approved" | "rejected";
 export const PROPERTY_CATEGORIES = ["residential", "commercial"] as const;
 export type PropertyCategory = (typeof PROPERTY_CATEGORIES)[number];
 export const RESIDENTIAL_PROPERTY_TYPES = [

@@ -2,6 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import type {
   AreaUnit,
   Furnishing,
+  ListingStatus,
+  ModerationStatus,
   OwnershipType,
   PostedBy,
   PossessionStatus,
@@ -56,6 +58,13 @@ type PropertyRow = {
   maintenance_charges: number | null;
   posted_by: PostedBy | null;
   rera_id: string | null;
+  listing_status: ListingStatus;
+  moderation_status: ModerationStatus;
+  is_verified: boolean;
+  moderation_notes: string | null;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+  updated_at: string;
 };
 
 type OptionalPropertyColumn =
@@ -84,7 +93,14 @@ type OptionalPropertyColumn =
   | "security_deposit"
   | "maintenance_charges"
   | "posted_by"
-  | "rera_id";
+  | "rera_id"
+  | "listing_status"
+  | "moderation_status"
+  | "is_verified"
+  | "moderation_notes"
+  | "reviewed_at"
+  | "reviewed_by"
+  | "updated_at";
 
 type PropertyInsert = Omit<
   PropertyRow,

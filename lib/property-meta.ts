@@ -3,8 +3,10 @@ import type {
   AreaUnit,
   CommercialPropertyType,
   Furnishing,
+  ListingStatus,
   OwnershipType,
   PostedBy,
+  ModerationStatus,
   PossessionStatus,
   PropertyAge,
   PropertyCategory,
@@ -97,6 +99,40 @@ export const POSTED_BY_LABELS: Record<PostedBy, string> = {
   broker: "Broker",
   builder: "Builder",
 };
+
+export const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
+  draft: "Draft",
+  active: "Active",
+  paused: "Paused",
+  sold: "Sold",
+  rented: "Rented",
+};
+
+export const MODERATION_STATUS_LABELS: Record<ModerationStatus, string> = {
+  pending: "Pending Review",
+  approved: "Approved",
+  rejected: "Rejected",
+};
+
+export const LISTING_STATUS_BADGE_CLASSES: Record<ListingStatus, string> = {
+  draft: "border-slate-200 bg-slate-50 text-slate-700",
+  active: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  paused: "border-amber-200 bg-amber-50 text-amber-800",
+  sold: "border-blue-200 bg-blue-50 text-blue-800",
+  rented: "border-violet-200 bg-violet-50 text-violet-800",
+};
+
+export const MODERATION_STATUS_BADGE_CLASSES: Record<
+  ModerationStatus,
+  string
+> = {
+  pending: "border-amber-200 bg-amber-50 text-amber-800",
+  approved: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  rejected: "border-red-200 bg-red-50 text-red-800",
+};
+
+export const VERIFIED_BADGE_CLASS =
+  "border-[#cfe4d2] bg-[#eff8ef] text-[#315d4c]";
 
 const SQFT_PER_AREA_UNIT: Record<AreaUnit, number> = {
   sqft: 1,

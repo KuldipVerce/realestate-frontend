@@ -8,6 +8,7 @@ import {
   type PropertyListing,
 } from "@/lib/properties";
 import PropertyBadges from "@/components/property-badges";
+import PropertyLifecycleBadges from "@/components/property-lifecycle-badges";
 import SiteHeader from "@/components/site-header";
 import PropertyGallery from "@/components/property-gallery";
 import ContactOwnerForm from "./contact-owner-form";
@@ -235,15 +236,31 @@ export default function PropertyDetailClient({
       </div>
 
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
+        {(listing.listingStatus !== "active" ||
+          listing.moderationStatus !== "approved") && (
+          <div
+            role="status"
+            className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"
+          >
+            This listing is not publicly visible. Only its owner and admins can
+            view it.
+          </div>
+        )}
         <div className="pb-6 pt-8 sm:pt-10">
           <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#688573]">
-            <span className="rounded-full bg-[#eaf1eb] px-3 py-1.5">
-              {listing.tag}
-            </span>
+            {listing.tag !== "Verified" && (
+              <span className="rounded-full bg-[#eaf1eb] px-3 py-1.5">
+                {listing.tag}
+              </span>
+            )}
             <span className="rounded-full bg-[#eaf1eb] px-3 py-1.5">
               For {listing.transaction}
             </span>
             <PropertyBadges property={listing} />
+            <PropertyLifecycleBadges
+              property={listing}
+              prominentVerified
+            />
             {listing.reraId && (
               <span className="rounded-full border border-[#dce8dd] bg-[#f4f8f5] px-3 py-1.5 text-xs font-semibold text-[#436b56]">
                 RERA ID: {listing.reraId}
