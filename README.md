@@ -22,3 +22,10 @@ npm run lint
 npm run typecheck
 npm run build
 ```
+
+## Supabase property schema
+
+For a new Supabase database, apply `supabase/schema.sql`. For an existing
+database, apply `supabase/property-classification-migration.sql` to add the
+property category and specification columns and allow `bedrooms = 0` for land
+and commercial listings.

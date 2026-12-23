@@ -1,6 +1,18 @@
 import { supabase, type Database } from "@/lib/supabase";
+import type {
+	AreaUnit,
+	Furnishing,
+	OwnershipType,
+	PostedBy,
+	PossessionStatus,
+	PropertyAge,
+	PropertyCategory,
+	PropertyFacing,
+	PropertyTransaction,
+	PropertyType,
+} from "@/lib/property-types";
 
-export type PropertyTransaction = "Buy" | "Rent";
+export type { PropertyTransaction } from "@/lib/property-types";
 
 export type PropertyListing = {
 	id: string;
@@ -19,6 +31,32 @@ export type PropertyListing = {
 	tag: string;
 	image: string;
 	imageAlt: string;
+	propertyCategory: PropertyCategory | null;
+	propertyType: PropertyType | null;
+	societyName: string | null;
+	pincode: string | null;
+	bathrooms: number | null;
+	balconies: number | null;
+	carpetArea: number | null;
+	builtUpArea: number | null;
+	plotArea: number | null;
+	areaUnit: AreaUnit | null;
+	furnishing: Furnishing | null;
+	facing: PropertyFacing | null;
+	floorNumber: number | null;
+	totalFloors: number | null;
+	propertyAge: PropertyAge | null;
+	possessionStatus: PossessionStatus | null;
+	possessionDate: string | null;
+	availableFrom: string | null;
+	ownershipType: OwnershipType | null;
+	coveredParking: number | null;
+	openParking: number | null;
+	priceNegotiable: boolean | null;
+	securityDeposit: number | null;
+	maintenanceCharges: number | null;
+	postedBy: PostedBy | null;
+	reraId: string | null;
 };
 
 export type NewPropertyListing = Omit<PropertyListing, "id">;
@@ -59,6 +97,84 @@ function mapProperty(row: PropertyRow): PropertyListing {
 		tag: row.tag,
 		image: row.image,
 		imageAlt: row.image_alt,
+		propertyCategory: row.property_category,
+		propertyType: row.property_type,
+		societyName: row.society_name,
+		pincode: row.pincode,
+		bathrooms: row.bathrooms,
+		balconies: row.balconies,
+		carpetArea: row.carpet_area,
+		builtUpArea: row.built_up_area,
+		plotArea: row.plot_area,
+		areaUnit: row.area_unit,
+		furnishing: row.furnishing,
+		facing: row.facing,
+		floorNumber: row.floor_number,
+		totalFloors: row.total_floors,
+		propertyAge: row.property_age,
+		possessionStatus: row.possession_status,
+		possessionDate: row.possession_date,
+		availableFrom: row.available_from,
+		ownershipType: row.ownership_type,
+		coveredParking: row.covered_parking,
+		openParking: row.open_parking,
+		priceNegotiable: row.price_negotiable,
+		securityDeposit: row.security_deposit,
+		maintenanceCharges: row.maintenance_charges,
+		postedBy: row.posted_by,
+		reraId: row.rera_id,
+	};
+}
+
+function getPropertyWriteData(property: NewPropertyListing) {
+	const gallery =
+		property.gallery.filter(Boolean).length > 0
+			? property.gallery.filter(Boolean)
+			: [property.image];
+	const image = gallery[0] ?? property.image;
+
+	return {
+		title: property.title,
+		city: property.city,
+		location: property.location,
+		transaction: property.transaction,
+		bedrooms: property.bedrooms,
+		area: property.area,
+		price: property.price,
+		price_value: property.priceValue,
+		price_label: property.priceLabel,
+		description: property.description,
+		amenities: property.amenities,
+		gallery,
+		tag: property.tag,
+		image,
+		image_alt: property.imageAlt,
+		property_category: property.propertyCategory,
+		property_type: property.propertyType,
+		society_name: property.societyName,
+		pincode: property.pincode,
+		bathrooms: property.bathrooms,
+		balconies: property.balconies,
+		carpet_area: property.carpetArea,
+		built_up_area: property.builtUpArea,
+		plot_area: property.plotArea,
+		area_unit: property.areaUnit,
+		furnishing: property.furnishing,
+		facing: property.facing,
+		floor_number: property.floorNumber,
+		total_floors: property.totalFloors,
+		property_age: property.propertyAge,
+		possession_status: property.possessionStatus,
+		possession_date: property.possessionDate,
+		available_from: property.availableFrom,
+		ownership_type: property.ownershipType,
+		covered_parking: property.coveredParking,
+		open_parking: property.openParking,
+		price_negotiable: property.priceNegotiable,
+		security_deposit: property.securityDeposit,
+		maintenance_charges: property.maintenanceCharges,
+		posted_by: property.postedBy,
+		rera_id: property.reraId,
 	};
 }
 
@@ -145,30 +261,11 @@ export async function createProperty(
 	property: NewPropertyListing,
 	userId: string,
 ): Promise<PropertyListing> {
-	const gallery =
-		property.gallery.filter(Boolean).length > 0
-			? property.gallery.filter(Boolean)
-			: [property.image];
-	const image = gallery[0] ?? property.image;
 	const { data, error } = await supabase
 		.from("properties")
 		.insert({
 			user_id: userId,
-			title: property.title,
-			city: property.city,
-			location: property.location,
-			transaction: property.transaction,
-			bedrooms: property.bedrooms,
-			area: property.area,
-			price: property.price,
-			price_value: property.priceValue,
-			price_label: property.priceLabel,
-			description: property.description,
-			amenities: property.amenities,
-			gallery,
-			tag: property.tag,
-			image,
-			image_alt: property.imageAlt,
+			...getPropertyWriteData(property),
 		})
 		.select("*")
 		.single();
@@ -185,30 +282,9 @@ export async function updateProperty(
 	userId: string,
 	property: NewPropertyListing,
 ): Promise<PropertyListing> {
-	const gallery =
-		property.gallery.filter(Boolean).length > 0
-			? property.gallery.filter(Boolean)
-			: [property.image];
-	const image = gallery[0] ?? property.image;
 	const { data, error } = await supabase
 		.from("properties")
-		.update({
-			title: property.title,
-			city: property.city,
-			location: property.location,
-			transaction: property.transaction,
-			bedrooms: property.bedrooms,
-			area: property.area,
-			price: property.price,
-			price_value: property.priceValue,
-			price_label: property.priceLabel,
-			description: property.description,
-			amenities: property.amenities,
-			gallery,
-			tag: property.tag,
-			image,
-			image_alt: property.imageAlt,
-		})
+		.update(getPropertyWriteData(property))
 		.eq("id", id)
 		.eq("user_id", userId)
 		.select("*")
