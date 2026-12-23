@@ -2,6 +2,8 @@ import { supabase, type Database } from "@/lib/supabase";
 import type {
 	AreaUnit,
 	Furnishing,
+	ListingStatus,
+	ModerationStatus,
 	OwnershipType,
 	PostedBy,
 	PossessionStatus,
@@ -16,6 +18,7 @@ export type { PropertyTransaction } from "@/lib/property-types";
 
 export type PropertyListing = {
 	id: string;
+	createdAt: string;
 	title: string;
 	city: string;
 	location: string;
@@ -57,9 +60,28 @@ export type PropertyListing = {
 	maintenanceCharges: number | null;
 	postedBy: PostedBy | null;
 	reraId: string | null;
+	listingStatus: ListingStatus;
+	moderationStatus: ModerationStatus;
+	isVerified: boolean;
+	moderationNotes: string | null;
+	reviewedAt: string | null;
+	reviewedBy: string | null;
+	updatedAt: string;
 };
 
-export type NewPropertyListing = Omit<PropertyListing, "id">;
+export type NewPropertyListing = Omit<
+	PropertyListing,
+	| "id"
+	| "createdAt"
+	| "tag"
+	| "listingStatus"
+	| "moderationStatus"
+	| "isVerified"
+	| "moderationNotes"
+	| "reviewedAt"
+	| "reviewedBy"
+	| "updatedAt"
+>;
 
 export const DEFAULT_PROPERTY_IMAGE =
 	"https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=85";
@@ -82,6 +104,7 @@ function mapProperty(row: PropertyRow): PropertyListing {
 
 	return {
 		id: row.id,
+		createdAt: row.created_at,
 		title: row.title,
 		city: row.city,
 		location: row.location,
@@ -123,6 +146,13 @@ function mapProperty(row: PropertyRow): PropertyListing {
 		maintenanceCharges: row.maintenance_charges,
 		postedBy: row.posted_by,
 		reraId: row.rera_id,
+		listingStatus: row.listing_status,
+		moderationStatus: row.moderation_status,
+		isVerified: row.is_verified,
+		moderationNotes: row.moderation_notes,
+		reviewedAt: row.reviewed_at,
+		reviewedBy: row.reviewed_by,
+		updatedAt: row.updated_at,
 	};
 }
 
@@ -146,7 +176,6 @@ function getPropertyWriteData(property: NewPropertyListing) {
 		description: property.description,
 		amenities: property.amenities,
 		gallery,
-		tag: property.tag,
 		image,
 		image_alt: property.imageAlt,
 		property_category: property.propertyCategory,
@@ -186,6 +215,21 @@ export async function getProperties(): Promise<PropertyListing[]> {
 
 	if (error) {
 		throw new Error(`Unable to load properties: ${error.message}`);
+	}
+
+	return data.map(mapProperty);
+}
+
+export async function getPropertiesForModeration(): Promise<PropertyListing[]> {
+	const { data, error } = await supabase
+		.from("properties")
+		.select("*")
+		.order("created_at", { ascending: false });
+
+	if (error) {
+		throw new Error(
+			`Unable to load properties for moderation: ${error.message}`,
+		);
 	}
 
 	return data.map(mapProperty);
@@ -260,12 +304,20 @@ export async function getOwnedPropertyById(
 export async function createProperty(
 	property: NewPropertyListing,
 	userId: string,
+	listingStatus: ListingStatus,
 ): Promise<PropertyListing> {
 	const { data, error } = await supabase
 		.from("properties")
 		.insert({
 			user_id: userId,
 			...getPropertyWriteData(property),
+			tag: "New listing",
+			listing_status: listingStatus,
+			moderation_status: "pending",
+			is_verified: false,
+			moderation_notes: null,
+			reviewed_at: null,
+			reviewed_by: null,
 		})
 		.select("*")
 		.single();
@@ -275,6 +327,103 @@ export async function createProperty(
 	}
 
 	return mapProperty(data);
+}
+
+export async function updateOwnedListingStatus(
+	propertyId: string,
+	userId: string,
+	listingStatus: ListingStatus,
+): Promise<PropertyListing> {
+	const { data, error } = await supabase
+		.from("properties")
+		.update({ listing_status: listingStatus })
+		.eq("id", propertyId)
+		.eq("user_id", userId)
+		.select("*")
+		.maybeSingle();
+
+	if (error) {
+		throw new Error(`Unable to update listing status: ${error.message}`);
+	}
+	if (!data) {
+		throw new Error("This property was not found under your account.");
+	}
+
+	return mapProperty(data);
+}
+
+export type PropertyModerationChanges = Partial<
+	Pick<
+		PropertyListing,
+		| "moderationStatus"
+		| "isVerified"
+		| "moderationNotes"
+		| "reviewedAt"
+		| "reviewedBy"
+		| "tag"
+	>
+>;
+
+export async function updatePropertyModeration(
+	propertyId: string,
+	changes: PropertyModerationChanges,
+): Promise<PropertyListing> {
+	const updateData: Database["public"]["Tables"]["properties"]["Update"] = {};
+	if (changes.moderationStatus !== undefined) {
+		updateData.moderation_status = changes.moderationStatus;
+	}
+	if (changes.isVerified !== undefined) {
+		updateData.is_verified = changes.isVerified;
+	}
+	if (changes.moderationNotes !== undefined) {
+		updateData.moderation_notes = changes.moderationNotes;
+	}
+	if (changes.reviewedAt !== undefined) {
+		updateData.reviewed_at = changes.reviewedAt;
+	}
+	if (changes.reviewedBy !== undefined) {
+		updateData.reviewed_by = changes.reviewedBy;
+	}
+	if (changes.tag !== undefined) {
+		updateData.tag = changes.tag;
+	}
+	if (Object.keys(updateData).length === 0) {
+		throw new Error("At least one moderation change is required.");
+	}
+
+	const { data, error } = await supabase
+		.from("properties")
+		.update(updateData)
+		.eq("id", propertyId)
+		.select("*")
+		.maybeSingle();
+
+	if (error) {
+		throw new Error(`Unable to update property moderation: ${error.message}`);
+	}
+	if (!data) {
+		throw new Error("This property was not found or cannot be moderated.");
+	}
+
+	return mapProperty(data);
+}
+
+export async function deleteModeratedProperty(
+	propertyId: string,
+): Promise<void> {
+	const { data, error } = await supabase
+		.from("properties")
+		.delete()
+		.eq("id", propertyId)
+		.select("id")
+		.maybeSingle();
+
+	if (error) {
+		throw new Error(`Unable to delete property: ${error.message}`);
+	}
+	if (!data) {
+		throw new Error("This property was not found or could not be deleted.");
+	}
 }
 
 export async function updateProperty(

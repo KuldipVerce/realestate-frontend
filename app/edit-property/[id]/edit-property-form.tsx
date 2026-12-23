@@ -124,7 +124,6 @@ export default function EditPropertyForm({
       description,
       amenities,
       gallery,
-      tag: property.tag,
       image: coverImage,
       imageAlt: `${title} property`,
     };
