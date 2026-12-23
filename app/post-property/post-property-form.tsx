@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import AmenitiesSelector from "@/components/amenities-selector";
+import MultiImageUploader from "@/components/multi-image-uploader";
 import {
 	createProperty,
 	DEFAULT_PROPERTY_IMAGE,
-	MAX_PROPERTY_IMAGE_SIZE,
-	uploadPropertyImage,
+	deletePropertyImages,
 	type NewPropertyListing,
 	type PropertyTransaction,
 } from "@/lib/properties";
@@ -37,12 +38,11 @@ export default function PostPropertyForm() {
 	const router = useRouter();
 	const { user } = useAuth();
 	const [errorMessage, setErrorMessage] = useState("");
-	const [imageUrl, setImageUrl] = useState("");
-	const [selectedImageFile, setSelectedImageFile] = useState<File | null>(
-		null,
-	);
+	const [gallery, setGallery] = useState<string[]>([]);
+	const [amenities, setAmenities] = useState<string[]>([]);
 	const [isSubmitting, setIsSubmitting] = useState(false);
-	const imageFileInputRef = useRef<HTMLInputElement>(null);
+	const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
+	const [uploaderKey, setUploaderKey] = useState(0);
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -62,12 +62,6 @@ export default function PostPropertyForm() {
 		const priceValue = Number(getFieldValue(formData, "price"));
 		const area = Number(getFieldValue(formData, "area"));
 		const description = getFieldValue(formData, "description");
-		const imageInput = getFieldValue(formData, "image");
-		const imageEntry = formData.get("imageFile");
-		const imageFile =
-			imageEntry instanceof File && imageEntry.size > 0
-				? imageEntry
-				: null;
 
 		if (
 			!title ||
@@ -87,34 +81,9 @@ export default function PostPropertyForm() {
 			return;
 		}
 
-		if (imageFile && imageFile.size > MAX_PROPERTY_IMAGE_SIZE) {
-			setErrorMessage("Please choose an image that is 10 MB or smaller.");
-			return;
-		}
-
-		let image = DEFAULT_PROPERTY_IMAGE;
-		if (!imageFile && imageInput) {
-			try {
-				const parsedImageUrl = new URL(imageInput);
-				if (
-					parsedImageUrl.protocol !== "https:" &&
-					parsedImageUrl.protocol !== "http:"
-				) {
-					throw new Error(
-						"Image URL must start with http:// or https://.",
-					);
-				}
-				image = parsedImageUrl.toString();
-			} catch (error) {
-				setErrorMessage(
-					error instanceof Error &&
-						error.message.startsWith("Image URL")
-						? error.message
-						: "Please enter a valid image URL, or leave it blank to use the default image.",
-				);
-				return;
-			}
-		}
+		const propertyGallery =
+			gallery.length > 0 ? gallery : [DEFAULT_PROPERTY_IMAGE];
+		const image = propertyGallery[0] ?? DEFAULT_PROPERTY_IMAGE;
 
 		const transaction: PropertyTransaction = transactionValue;
 		const property: NewPropertyListing = {
@@ -131,32 +100,22 @@ export default function PostPropertyForm() {
 					? `₹${Math.round(priceValue / area).toLocaleString("en-IN")} / sq.ft`
 					: "Monthly rent",
 			description,
-			amenities: [],
-			gallery: [image],
+			amenities,
+			gallery: propertyGallery,
 			tag: "New listing",
 			image,
 			imageAlt: `${title} property`,
 		};
 
 		setIsSubmitting(true);
-		let imageUploaded = false;
 		try {
-			if (imageFile) {
-				image = await uploadPropertyImage(imageFile, user.id);
-				imageUploaded = true;
-				property.image = image;
-				property.gallery = [image];
-			}
-
 			await createProperty(property, user.id);
 			router.push("/");
 		} catch (error) {
-			const message =
-				error instanceof Error ? error.message : "Please try again.";
 			setErrorMessage(
-				imageUploaded
-					? `The image uploaded, but the property could not be saved. The uploaded file remains in Storage. ${message}`
-					: message,
+				error instanceof Error
+					? error.message
+					: "Unable to save this property. Please try again.",
 			);
 			setIsSubmitting(false);
 		}
@@ -171,11 +130,20 @@ export default function PostPropertyForm() {
 			onSubmit={handleSubmit}
 			onReset={() => {
 				setErrorMessage("");
-				setImageUrl("");
-				setSelectedImageFile(null);
-				if (imageFileInputRef.current) {
-					imageFileInputRef.current.value = "";
+				if (user && gallery.length > 0) {
+					void deletePropertyImages(gallery, user.id).catch(
+						(error) => {
+							setErrorMessage(
+								error instanceof Error
+									? `Form cleared, but uploaded photos could not be removed from Storage: ${error.message}`
+									: "Form cleared, but uploaded photos could not be removed from Storage.",
+							);
+						},
+					);
 				}
+				setGallery([]);
+				setAmenities([]);
+				setUploaderKey((key) => key + 1);
 			}}
 			className="rounded-2xl border border-[#e7ebe8] bg-white p-5 shadow-[0_8px_24px_rgba(25,48,37,0.04)] sm:p-8"
 		>
@@ -280,69 +248,17 @@ export default function PostPropertyForm() {
 					/>
 				</label>
 
-				<label className={`${labelClassName} sm:col-span-2`}>
-					Image URL
-					<input
-						className={inputClassName}
-						name="image"
-						type="url"
-						value={imageUrl}
-						onChange={(event) => {
-							setImageUrl(event.target.value);
-							if (event.target.value) {
-								setSelectedImageFile(null);
-								if (imageFileInputRef.current) {
-									imageFileInputRef.current.value = "";
-								}
-							}
-						}}
-						placeholder="https://example.com/property-photo.jpg"
-					/>
-					<span className="mt-1 block text-[11px] font-normal text-[#89938d]">
-						Optional. A selected file takes priority; leave both
-						blank for the default photo.
-					</span>
-				</label>
+				<MultiImageUploader
+					key={uploaderKey}
+					userId={user?.id ?? ""}
+					onChange={setGallery}
+					onUploadStateChange={setIsUploadingPhotos}
+				/>
 
-				<label className={`${labelClassName} sm:col-span-2`}>
-					Upload image file
-					<input
-						ref={imageFileInputRef}
-						className={inputClassName}
-						name="imageFile"
-						type="file"
-						accept="image/*"
-						onChange={(event) => {
-							const file = event.target.files?.[0] ?? null;
-							setSelectedImageFile(file);
-							if (file) {
-								setImageUrl("");
-							}
-						}}
-					/>
-					<span className="mt-1 block text-[11px] font-normal text-[#89938d]">
-						JPEG, PNG, WebP, GIF, or AVIF; maximum 10 MB.
-					</span>
-					{selectedImageFile && (
-						<span className="mt-2 flex items-center justify-between gap-3 text-xs font-normal text-[#536159]">
-							<span className="truncate">
-								{selectedImageFile.name}
-							</span>
-							<button
-								type="button"
-								onClick={() => {
-									setSelectedImageFile(null);
-									if (imageFileInputRef.current) {
-										imageFileInputRef.current.value = "";
-									}
-								}}
-								className="shrink-0 font-semibold text-[#315d4c] hover:text-[#193d32]"
-							>
-								Remove file
-							</button>
-						</span>
-					)}
-				</label>
+				<AmenitiesSelector
+					selectedAmenities={amenities}
+					onChange={setAmenities}
+				/>
 
 				<label className={`${labelClassName} sm:col-span-2`}>
 					Description <span className="text-[#b64a3b]">*</span>
@@ -368,14 +284,14 @@ export default function PostPropertyForm() {
 			<div className="mt-7 flex flex-col-reverse justify-end gap-3 sm:flex-row">
 				<button
 					type="reset"
-					disabled={isSubmitting}
+					disabled={isSubmitting || isUploadingPhotos}
 					className="h-11 rounded-lg border border-[#dce6de] px-5 text-sm font-semibold text-[#315d4c] transition hover:bg-[#f4f8f5]"
 				>
 					Clear form
 				</button>
 				<button
 					type="submit"
-					disabled={isSubmitting}
+					disabled={isSubmitting || isUploadingPhotos}
 					className="h-11 rounded-lg bg-[#214f40] px-6 text-sm font-semibold text-white transition hover:bg-[#193d32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214f40]"
 				>
 					{isSubmitting ? "Saving property..." : "Post property"}
