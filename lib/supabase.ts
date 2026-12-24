@@ -70,6 +70,7 @@ type PropertyRow = {
 type OptionalPropertyColumn =
   | "property_category"
   | "property_type"
+  | "tag"
   | "society_name"
   | "pincode"
   | "bathrooms"
@@ -178,7 +179,26 @@ export type Database = {
       };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      get_my_property_leads: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          entry_no: number;
+          property_id: string;
+          property_title: string | null;
+          property_city: string;
+          property_location: string;
+          property_transaction: string;
+          full_name: string;
+          phone: string;
+          email: string | null;
+          message: string | null;
+          verified_at: string | null;
+          created_at: string;
+        }[];
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };

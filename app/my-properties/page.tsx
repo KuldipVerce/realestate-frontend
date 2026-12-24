@@ -29,10 +29,14 @@ import {
 	LISTING_STATUS_LABELS,
 } from "@/lib/property-meta";
 import type { ListingStatus } from "@/lib/property-types";
+import { getMyPropertyLeads } from "@/lib/leads";
 
 export default function MyPropertiesPage() {
 	const { user } = useAuth();
 	const [properties, setProperties] = useState<PropertyListing[]>([]);
+	const [verifiedLeadCounts, setVerifiedLeadCounts] = useState<
+		Record<string, number>
+	>({});
 	const [isLoading, setIsLoading] = useState(true);
 	const [loadingId, setLoadingId] = useState<string | null>(null);
 	const [statusLoadingId, setStatusLoadingId] = useState<string | null>(null);
@@ -47,7 +51,24 @@ export default function MyPropertiesPage() {
 		setIsLoading(true);
 		setErrorMessage("");
 		try {
-			setProperties(await getMyProperties(user.id));
+			const loadedProperties = await getMyProperties(user.id);
+			setProperties(loadedProperties);
+			try {
+				const verifiedLeads = await getMyPropertyLeads();
+				setVerifiedLeadCounts(
+					verifiedLeads.reduce<Record<string, number>>((counts, lead) => {
+						counts[lead.property_id] =
+							(counts[lead.property_id] ?? 0) + 1;
+						return counts;
+					}, {}),
+				);
+			} catch (error) {
+				setErrorMessage(
+					error instanceof Error
+						? error.message
+						: "Unable to load verified lead counts.",
+				);
+			}
 		} catch (error) {
 			setErrorMessage(
 				error instanceof Error
@@ -146,6 +167,12 @@ export default function MyPropertiesPage() {
 						>
 							Post a property
 						</Link>
+						<Link
+							href="/my-leads"
+							className="rounded-full border border-[#dce6de] bg-white px-5 py-2.5 text-sm font-semibold text-[#315d4c] transition hover:bg-[#f4f8f5]"
+						>
+							My Leads
+						</Link>
 					</div>
 
 					{errorMessage && (
@@ -235,6 +262,15 @@ export default function MyPropertiesPage() {
 											</span>
 										</p>
 										<div className="mt-3 flex flex-wrap items-center gap-1.5">
+											<Link
+												href={`/my-leads?property=${property.id}`}
+												className="rounded-full border border-[#dce6de] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#315d4c] transition hover:bg-[#f4f8f5]"
+											>
+												{verifiedLeadCounts[property.id] ?? 0} verified{" "}
+												{verifiedLeadCounts[property.id] === 1
+													? "lead"
+													: "leads"}
+											</Link>
 											<span className="rounded-full bg-[#eaf1eb] px-2.5 py-1 text-[10px] font-semibold text-[#436b56]">
 												For {property.transaction}
 											</span>

@@ -26,10 +26,12 @@ import type {
 
 type PropertyFormFieldsProps = {
   initialValues?: Partial<PropertyListing>;
+  wizardStep?: number;
 };
 
 export default function PropertyFormFields({
   initialValues,
+  wizardStep,
 }: PropertyFormFieldsProps) {
   const initialCategory = initialValues?.propertyCategory ?? "residential";
   const [transaction, setTransaction] = useState(
@@ -68,9 +70,12 @@ export default function PropertyFormFields({
     "mt-1.5 h-11 w-full rounded-lg border border-[#dfe5e0] bg-white px-3 text-sm text-[#1d2925] outline-none transition focus:border-[#668b72] focus:ring-2 focus:ring-[#668b72]/15";
   const highlightedInputClassName =
     "mt-1.5 h-11 w-full rounded-lg border border-[#88a98f] bg-[#f4f8f5] px-3 text-sm text-[#1d2925] outline-none transition focus:border-[#668b72] focus:ring-2 focus:ring-[#668b72]/15";
+  const isStepHidden = (step: number) =>
+    wizardStep !== undefined && wizardStep !== step;
 
   return (
     <>
+      <div className="contents" hidden={isStepHidden(1)}>
       <label className={labelClassName}>
         Listing type <span className="text-[#b64a3b]">*</span>
         <select
@@ -128,7 +133,24 @@ export default function PropertyFormFields({
           ))}
         </select>
       </label>
+      <label className={labelClassName}>
+        Posted by <span className="text-[#b64a3b]">*</span>
+        <select
+          className={inputClassName}
+          name="posted_by"
+          defaultValue={initialValues?.postedBy ?? "owner"}
+          required
+        >
+          {Object.entries(POSTED_BY_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      </div>
 
+      <div className="contents" hidden={isStepHidden(3)}>
       {!isLand && !isCommercialBuilding && (
         <label className={labelClassName}>
           Bedrooms
@@ -155,8 +177,8 @@ export default function PropertyFormFields({
             name="bathrooms"
             type="number"
             min="0"
-            max="100"
-            step="0.5"
+            max="30"
+            step="1"
             defaultValue={initialValues?.bathrooms ?? ""}
             placeholder="Optional"
           />
@@ -195,7 +217,9 @@ export default function PropertyFormFields({
           </label>
         </>
       )}
+      </div>
 
+      <div className="contents" hidden={isStepHidden(2)}>
       <label className={labelClassName}>
         Society / building name
         <input
@@ -217,7 +241,9 @@ export default function PropertyFormFields({
           placeholder="6-digit pincode"
         />
       </label>
+      </div>
 
+      <div className="contents" hidden={isStepHidden(3)}>
       <label className={labelClassName}>
         Carpet area
         <input
@@ -321,8 +347,8 @@ export default function PropertyFormFields({
               className={inputClassName}
               name="floor_number"
               type="number"
-              min="0"
-              max="200"
+              min="-3"
+              max="150"
               step="1"
               defaultValue={initialValues?.floorNumber ?? ""}
               placeholder="Optional"
@@ -335,7 +361,7 @@ export default function PropertyFormFields({
               name="total_floors"
               type="number"
               min="1"
-              max="200"
+              max="150"
               step="1"
               defaultValue={initialValues?.totalFloors ?? ""}
               placeholder="Optional"
@@ -394,7 +420,7 @@ export default function PropertyFormFields({
           name="covered_parking"
           type="number"
           min="0"
-          max="100"
+          max="50"
           step="1"
           defaultValue={initialValues?.coveredParking ?? ""}
           placeholder="Optional"
@@ -407,13 +433,15 @@ export default function PropertyFormFields({
           name="open_parking"
           type="number"
           min="0"
-          max="100"
+          max="50"
           step="1"
           defaultValue={initialValues?.openParking ?? ""}
           placeholder="Optional"
         />
       </label>
+      </div>
 
+      <div className="contents" hidden={isStepHidden(4)}>
       {transaction === "Rent" && (
         <>
           <label className={labelClassName}>
@@ -462,21 +490,6 @@ export default function PropertyFormFields({
         Price is negotiable
       </label>
       <label className={labelClassName}>
-        Posted by
-        <select
-          className={inputClassName}
-          name="posted_by"
-          defaultValue={initialValues?.postedBy ?? ""}
-        >
-          <option value="">Not specified</option>
-          {Object.entries(POSTED_BY_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={labelClassName}>
         RERA ID
         <input
           className={inputClassName}
@@ -486,6 +499,7 @@ export default function PropertyFormFields({
           placeholder="Optional"
         />
       </label>
+      </div>
     </>
   );
 }

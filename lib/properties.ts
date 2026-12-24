@@ -311,13 +311,7 @@ export async function createProperty(
 		.insert({
 			user_id: userId,
 			...getPropertyWriteData(property),
-			tag: "New listing",
 			listing_status: listingStatus,
-			moderation_status: "pending",
-			is_verified: false,
-			moderation_notes: null,
-			reviewed_at: null,
-			reviewed_by: null,
 		})
 		.select("*")
 		.single();

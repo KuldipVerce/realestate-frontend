@@ -1,6 +1,8 @@
 import { supabase, type Database, type LeadStatus } from "@/lib/supabase";
 
 export type Lead = Database["public"]["Tables"]["leads"]["Row"];
+export type OwnerPropertyLead =
+  Database["public"]["Functions"]["get_my_property_leads"]["Returns"][number];
 
 export type NewLead = Pick<
   Lead,
@@ -23,6 +25,16 @@ export async function getLeads(): Promise<Lead[]> {
 
   if (error) {
     throw new Error(`Unable to load leads: ${error.message}`);
+  }
+
+  return data;
+}
+
+export async function getMyPropertyLeads(): Promise<OwnerPropertyLead[]> {
+  const { data, error } = await supabase.rpc("get_my_property_leads");
+
+  if (error) {
+    throw new Error(`Unable to load your verified inquiries: ${error.message}`);
   }
 
   return data;
