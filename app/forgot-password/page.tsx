@@ -3,8 +3,8 @@ import SiteHeader from "@/components/site-header";
 import ForgotPasswordForm from "./forgot-password-form";
 
 export const metadata: Metadata = {
-  title: "Forgot password | Nestory",
-  description: "Request a password reset link for your Nestory account.",
+  title: "Forgot password | Nviraa",
+  description: "Request a password reset link for your Nviraa account.",
 };
 
 export default function ForgotPasswordPage() {

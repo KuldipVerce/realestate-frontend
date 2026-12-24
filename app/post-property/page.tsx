@@ -4,7 +4,7 @@ import AuthGuard from "@/components/auth-guard";
 import SiteHeader from "@/components/site-header";
 
 export const metadata: Metadata = {
-  title: "Post a property | Nestory",
+  title: "Post a property | Nviraa",
   description: "Share your residential or commercial property listing.",
 };
 

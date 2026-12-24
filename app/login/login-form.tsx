@@ -96,7 +96,7 @@ export default function LoginForm() {
   return (
     <section className="rounded-2xl border border-[#e7ebe8] bg-white p-5 shadow-[0_8px_24px_rgba(25,48,37,0.04)] sm:p-8">
       <p className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-[#688573]">
-        Your Nestory account
+        Your Nviraa account
       </p>
       <h1 className="text-3xl font-semibold tracking-[-1.2px] text-[#1d2925]">
         {mode === "login" ? "Welcome back" : "Create your account"}

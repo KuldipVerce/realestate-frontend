@@ -5,7 +5,7 @@ import SiteHeader from "@/components/site-header";
 import OwnerLeadInbox from "@/components/owner-lead-inbox";
 
 export const metadata: Metadata = {
-	title: "My Leads | Nestory",
+	title: "My Leads | Nviraa",
 	description: "View verified inquiries for your properties.",
 };
 

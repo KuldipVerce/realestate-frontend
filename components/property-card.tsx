@@ -62,7 +62,7 @@ export default function PropertyCard({
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[21px] font-bold tracking-[-0.7px] text-[#1d2925]">
+            <p className="tabular-nums text-[21px] font-bold tracking-[-0.7px] text-[#1d2925]">
               {listing.price}
             </p>
             {priceCaption && (
