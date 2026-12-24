@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import {
 	ArrowLeft,
 	ArrowRight,
@@ -362,6 +363,7 @@ export default function PostPropertyForm() {
 	const formRef = useRef<HTMLFormElement>(null);
 	const [activeStep, setActiveStep] = useState(1);
 	const [completedStep, setCompletedStep] = useState(1);
+	const [stepMotion, setStepMotion] = useState({ x: 0, opacity: 1 });
 	const [formInstanceKey, setFormInstanceKey] = useState(0);
 	const [formValues, setFormValues] = useState<Record<string, string>>({});
 	const [gallery, setGallery] = useState<string[]>([]);
@@ -500,9 +502,15 @@ export default function PostPropertyForm() {
 		}
 	}
 
+	function animateStep(direction: 1 | -1) {
+		setStepMotion({ x: direction * 16, opacity: 0.72 });
+		window.requestAnimationFrame(() => setStepMotion({ x: 0, opacity: 1 }));
+	}
+
 	function goBack() {
 		if (activeStep <= 1) return;
 		const previousStep = activeStep - 1;
+		animateStep(-1);
 		setActiveStep(previousStep);
 		setPreview(null);
 		if (formRef.current) {
@@ -513,6 +521,7 @@ export default function PostPropertyForm() {
 
 	function goToCompletedStep(step: number) {
 		if (step >= activeStep || step > completedStep) return;
+		animateStep(-1);
 		setActiveStep(step);
 		setPreview(null);
 		if (formRef.current) persistDraft(formRef.current, step);
@@ -537,6 +546,7 @@ export default function PostPropertyForm() {
 				return;
 			}
 			setPreview(result.listing);
+			animateStep(1);
 			setActiveStep(6);
 			setCompletedStep(5);
 			persistDraft(form, 6);
@@ -544,6 +554,7 @@ export default function PostPropertyForm() {
 		}
 
 		const nextStep = activeStep + 1;
+		animateStep(1);
 		setCompletedStep((current) => Math.max(current, activeStep));
 		setActiveStep(nextStep);
 		persistDraft(form, nextStep);
@@ -605,27 +616,27 @@ export default function PostPropertyForm() {
 		return (
 			<section
 				role="status"
-				className="rounded-2xl border border-[#d7e8dc] bg-white p-6 shadow-[0_8px_24px_rgba(25,48,37,0.04)] sm:p-8"
+				className="rounded-2xl border border-primary/20 bg-card p-6 shadow-luxury sm:p-8"
 			>
 				<h2 className="text-xl font-semibold text-[#1d2925]">
 					{successMessage.startsWith("Your draft")
 						? "Draft saved"
 						: "Property submitted"}
 				</h2>
-				<p className="mt-2 text-sm leading-6 text-[#315d4c]">
+				<p className="mt-2 text-sm leading-6 text-primary">
 					{successMessage}
 				</p>
 				<div className="mt-5 flex flex-wrap gap-3">
 					<Link
 						href="/my-properties"
-						className="inline-flex h-11 items-center justify-center rounded-lg bg-[#214f40] px-5 text-sm font-semibold text-white transition hover:bg-[#193d32]"
+						className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
 					>
 						View My Properties
 					</Link>
 					{savedPropertyId && (
 						<Link
 							href={`/property/${savedPropertyId}`}
-							className="inline-flex h-11 items-center justify-center rounded-lg border border-[#dce6de] px-5 text-sm font-semibold text-[#315d4c] transition hover:bg-[#f4f8f5]"
+							className="inline-flex h-11 items-center justify-center rounded-xl border border-border px-5 text-sm font-semibold text-primary transition hover:bg-secondary"
 						>
 							View listing
 						</Link>
@@ -638,8 +649,8 @@ export default function PostPropertyForm() {
 	return (
 		<>
 			{hasLocalDraft && localDraft && (
-				<div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d7e8dc] bg-[#f0f7f1] px-4 py-3">
-					<p className="text-sm text-[#315d4c]">
+				<div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/40 bg-gold-soft px-4 py-3">
+					<p className="text-sm text-forest-deep">
 						{isResumed
 							? "Your saved property draft is restored and auto-saved on changes."
 							: "A saved property draft is available on this device."}
@@ -649,7 +660,7 @@ export default function PostPropertyForm() {
 							<button
 								type="button"
 								onClick={resumeSavedDraft}
-								className="rounded-lg bg-[#214f40] px-3 py-2 text-xs font-semibold text-white"
+								className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
 							>
 								Resume saved draft
 							</button>
@@ -657,7 +668,7 @@ export default function PostPropertyForm() {
 						<button
 							type="button"
 							onClick={() => void discardSavedDraft()}
-							className="rounded-lg border border-[#c9d9cd] px-3 py-2 text-xs font-semibold text-[#315d4c]"
+							className="rounded-lg border border-gold/50 px-3 py-2 text-xs font-semibold text-forest-deep"
 						>
 							Discard draft
 						</button>
@@ -665,7 +676,21 @@ export default function PostPropertyForm() {
 				</div>
 			)}
 
-			<div className="mb-6 overflow-x-auto rounded-2xl border border-[#e7ebe8] bg-white p-4 sm:p-5">
+			<div className="mb-6 overflow-x-auto rounded-2xl border border-border/75 bg-card p-4 shadow-sm sm:p-5">
+				<div
+					className="mb-4 h-1.5 overflow-hidden rounded-full bg-secondary"
+					role="progressbar"
+					aria-label="Property listing progress"
+					aria-valuemin={1}
+					aria-valuemax={STEPS.length}
+					aria-valuenow={activeStep}
+				>
+					<motion.span
+						className="block h-full rounded-full bg-primary"
+						animate={{ width: `${(activeStep / STEPS.length) * 100}%` }}
+						transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+					/>
+				</div>
 				<ol className="flex min-w-[720px] items-center">
 					{STEPS.map((title, index) => {
 						const step = index + 1;
@@ -686,10 +711,10 @@ export default function PostPropertyForm() {
 									<span
 										className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
 											current
-												? "bg-[#214f40] text-white"
+												? "bg-primary text-primary-foreground"
 												: completed
-													? "bg-[#eaf1eb] text-[#315d4c]"
-													: "bg-[#edf0ed] text-[#89938d]"
+													? "bg-primary/10 text-primary"
+													: "bg-muted text-muted-foreground"
 										}`}
 									>
 										{completed && !current ? <Check size={15} /> : step}
@@ -697,15 +722,15 @@ export default function PostPropertyForm() {
 									<span
 										className={`whitespace-nowrap text-xs font-semibold ${
 											current || completed
-												? "text-[#315d4c]"
-												: "text-[#89938d]"
+												? "text-primary"
+												: "text-muted-foreground"
 										}`}
 									>
 										{title}
 									</span>
 								</button>
 								{step < STEPS.length && (
-									<span className="mx-3 h-px flex-1 bg-[#e7ebe8]" />
+									<span className="mx-3 h-px flex-1 bg-border" />
 								)}
 							</li>
 						);
@@ -717,22 +742,35 @@ export default function PostPropertyForm() {
 				key={formInstanceKey}
 				ref={formRef}
 				onChange={handleFormChange}
-				className="rounded-2xl border border-[#e7ebe8] bg-white p-5 shadow-[0_8px_24px_rgba(25,48,37,0.04)] sm:p-8"
+				className="rounded-2xl border border-border/75 bg-card p-5 shadow-luxury sm:p-8"
 			>
 				<div className="mb-6">
-					<p className="text-[11px] font-bold uppercase tracking-[1.4px] text-[#688573]">
+					<p className="text-[11px] font-bold uppercase tracking-[1.4px] text-primary/75">
 						Step {activeStep} of {STEPS.length}
 					</p>
-					<h2 className="mt-1 text-xl font-semibold text-[#1d2925]">
-						{STEPS[activeStep - 1]}
-					</h2>
+					<AnimatePresence mode="wait" initial={false}>
+						<motion.h2
+							key={activeStep}
+							initial={{ opacity: 0, x: 10 }}
+							animate={{ opacity: 1, x: 0 }}
+							exit={{ opacity: 0, x: -10 }}
+							transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+							className="mt-1 font-display text-xl font-semibold text-foreground"
+						>
+							{STEPS[activeStep - 1]}
+						</motion.h2>
+					</AnimatePresence>
 				</div>
 
 				<fieldset
 					disabled={hasLocalDraft && !isResumed}
 					className="contents"
 				>
-				<div className="grid gap-5 sm:grid-cols-2">
+				<motion.div
+					animate={stepMotion}
+					transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+					className="grid gap-5 sm:grid-cols-2"
+				>
 					<div className="contents" hidden={activeStep !== 2}>
 						<label className={`${labelClassName} sm:col-span-2`}>
 							Property title <span className="text-[#b64a3b">*</span>
@@ -1005,7 +1043,7 @@ export default function PostPropertyForm() {
 							</p>
 						</div>
 					)}
-				</div>
+				</motion.div>
 				</fieldset>
 
 				{errorMessage && (

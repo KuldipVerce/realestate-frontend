@@ -1,13 +1,67 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-forest-deep: var(--forest-deep);
+  --color-forest-rich: var(--forest-rich);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-ivory: var(--ivory);
+  --color-stone: var(--stone);
+  --font-sans: var(--font-plus-jakarta);
+  --font-display: var(--font-fraunces);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+}
 
 :root {
   color-scheme: light;
-  --ink: #1d2925;
-  --muted: #78827d;
-  --green: #214f40;
-  --green-dark: #193d32;
-  --line: #e7ebe8;
-  --canvas: #f7f8f6;
+  --background: #f7f4ee;
+  --foreground: #18201c;
+  --card: #ffffff;
+  --card-foreground: #18201c;
+  --popover: #ffffff;
+  --popover-foreground: #18201c;
+  --primary: #133829;
+  --primary-hover: #1d4d3a;
+  --primary-foreground: #f7f4ee;
+  --secondary: #eae4d8;
+  --secondary-foreground: #18201c;
+  --muted: #efece5;
+  --muted-foreground: #5c655f;
+  --accent: #f3ebdc;
+  --accent-foreground: #133829;
+  --border: #ddd5c7;
+  --input: #d6cec0;
+  --ring: #1d4d3a;
+  --forest-deep: #0e2b1f;
+  --forest-rich: #133829;
+  --gold: #b89352;
+  --gold-soft: #f3ebdc;
+  --ivory: #f7f4ee;
+  --stone: #eae4d8;
+  --radius: 0.875rem;
 }
 
 * {
@@ -16,14 +70,27 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
-body {
-  margin: 0;
-  background: var(--canvas);
-  color: var(--ink);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    margin: 0;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-fraunces), Georgia, serif;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
 }
 
 button,
@@ -36,6 +103,18 @@ button {
 }
 
 ::selection {
-  background: #d7e8dc;
-  color: var(--green-dark);
+  background: var(--accent);
+  color: var(--forest-deep);
+}
+
+.surface-glass {
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  background-color: color-mix(in srgb, var(--background) 86%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.shadow-luxury {
+  box-shadow:
+    0 18px 44px rgb(24 32 28 / 8%),
+    0 3px 12px rgb(24 32 28 / 5%);
 }

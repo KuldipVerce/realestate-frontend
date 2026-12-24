@@ -3,6 +3,13 @@
 import { useState, type FormEvent } from "react";
 import { Flag } from "lucide-react";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -17,6 +24,8 @@ import {
   type PropertyReportReason,
 } from "@/lib/property-types";
 import { submitPropertyReport } from "@/lib/property-engagement";
+
+const CHOOSE_REPORT_REASON = "__choose_report_reason__";
 
 export default function ReportListingDialog({
   propertyId,
@@ -108,23 +117,34 @@ export default function ReportListingDialog({
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <label className="block text-xs font-semibold text-[#46544c]">
               Reason
-              <select
-                required
-                value={reason}
-                onChange={(event) =>
+              <Select
+                value={reason || CHOOSE_REPORT_REASON}
+                onValueChange={(value) =>
                   setReason(
-                    event.target.value as PropertyReportReason | "",
+                    value === CHOOSE_REPORT_REASON
+                      ? ""
+                      : (value as PropertyReportReason),
                   )
                 }
-                className="mt-1.5 h-11 w-full rounded-lg border border-[#dfe5e0] bg-white px-3 text-sm font-normal text-[#1d2925] outline-none focus:border-[#668b72]"
+                required
               >
-                <option value="">Choose a reason</option>
-                {PROPERTY_REPORT_REASONS.map((option) => (
-                  <option key={option} value={option}>
-                    {PROPERTY_REPORT_REASON_LABELS[option]}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  aria-label="Report reason"
+                  className="mt-1.5 h-11 w-full font-normal"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={CHOOSE_REPORT_REASON}>
+                    Choose a reason
+                  </SelectItem>
+                  {PROPERTY_REPORT_REASONS.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {PROPERTY_REPORT_REASON_LABELS[option]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
             <label className="block text-xs font-semibold text-[#46544c]">
               Details

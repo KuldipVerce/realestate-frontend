@@ -3,21 +3,46 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { useAuth } from "@/components/auth-provider";
 import { supabase } from "@/lib/supabase";
 
 type AuthMode = "login" | "signup";
 
-function getSafeNextPath(): string {
+function containsUnsafeCharacters(value: string): boolean {
+  return value.includes("\\") || [...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code < 32 || code === 127;
+  });
+}
+
+function getSafeRedirectPath(): string {
   const candidate = new URLSearchParams(window.location.search).get("next");
-  if (!candidate) {
+  if (
+    !candidate ||
+    !candidate.startsWith("/") ||
+    candidate.startsWith("//") ||
+    containsUnsafeCharacters(candidate)
+  ) {
     return "/";
   }
 
-  const destination = new URL(candidate, window.location.origin);
-  return destination.origin === window.location.origin
-    ? `${destination.pathname}${destination.search}${destination.hash}`
-    : "/";
+  try {
+    const decoded = decodeURIComponent(candidate);
+    if (
+      !decoded.startsWith("/") ||
+      decoded.startsWith("//") ||
+      containsUnsafeCharacters(decoded)
+    ) {
+      return "/";
+    }
+    const destination = new URL(candidate, window.location.origin);
+    return destination.origin === window.location.origin
+      ? `${destination.pathname}${destination.search}${destination.hash}`
+      : "/";
+  } catch {
+    return "/";
+  }
 }
 
 export default function LoginForm() {
@@ -27,6 +52,9 @@ export default function LoginForm() {
   const [errorMessage, setErrorMessage] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
+  const googleOAuthEnabled =
+    process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED === "true";
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has("passwordUpdated")) {
@@ -38,7 +66,7 @@ export default function LoginForm() {
 
   useEffect(() => {
     if (!isLoading && user) {
-      router.replace(getSafeNextPath());
+      router.replace(getSafeRedirectPath());
     }
   }, [isLoading, router, user]);
 
@@ -61,7 +89,7 @@ export default function LoginForm() {
         if (error) {
           throw error;
         }
-        router.replace(getSafeNextPath());
+        router.replace(getSafeRedirectPath());
         return;
       }
 
@@ -74,7 +102,7 @@ export default function LoginForm() {
       }
 
       if (data.session) {
-        router.replace(getSafeNextPath());
+        router.replace(getSafeRedirectPath());
       } else {
         setStatusMessage(
           "Account created. Check your email to confirm your address, then log in.",
@@ -90,23 +118,43 @@ export default function LoginForm() {
     }
   }
 
+  async function handleGoogleSignIn() {
+    setErrorMessage("");
+    setStatusMessage("");
+    setIsGoogleSubmitting(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}${getSafeRedirectPath()}`,
+        },
+      });
+      if (error) throw error;
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "Google sign-in failed.",
+      );
+      setIsGoogleSubmitting(false);
+    }
+  }
+
   const inputClassName =
-    "mt-1.5 h-11 w-full rounded-lg border border-[#dfe5e0] bg-white px-3 text-sm text-[#1d2925] outline-none transition focus:border-[#668b72] focus:ring-2 focus:ring-[#668b72]/15";
+    "mt-1.5 h-12 w-full rounded-xl border border-input bg-card px-3.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-ring focus:ring-2 focus:ring-ring/20";
 
   return (
-    <section className="rounded-2xl border border-[#e7ebe8] bg-white p-5 shadow-[0_8px_24px_rgba(25,48,37,0.04)] sm:p-8">
-      <p className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-[#688573]">
-        Your Nestory account
+    <section className="w-full">
+      <p className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-primary/75">
+        Your Nviraa account
       </p>
-      <h1 className="text-3xl font-semibold tracking-[-1.2px] text-[#1d2925]">
+      <h1 className="font-display text-3xl font-semibold tracking-[-1.2px] text-foreground">
         {mode === "login" ? "Welcome back" : "Create your account"}
       </h1>
-      <p className="mt-2 text-sm leading-6 text-[#78827d]">
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">
         Sign in to post properties and manage your listings.
       </p>
 
       <div
-        className="mt-6 grid grid-cols-2 rounded-xl bg-[#f1f5f1] p-1"
+        className="mt-6 grid grid-cols-2 rounded-xl bg-secondary/70 p-1"
         role="group"
         aria-label="Choose login or signup"
       >
@@ -120,16 +168,49 @@ export default function LoginForm() {
               setErrorMessage("");
               setStatusMessage("");
             }}
-            className={`h-10 rounded-lg text-sm font-semibold transition ${
+            className={`relative h-10 rounded-lg text-sm font-semibold transition ${
               mode === option
-                ? "bg-white text-[#214f40] shadow-sm"
-                : "text-[#78827d] hover:text-[#315d4c]"
+                ? "text-primary"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            {option === "login" ? "Login" : "Sign up"}
+            {mode === option && (
+              <motion.span
+                layoutId="login-mode-indicator"
+                className="absolute inset-0 rounded-lg bg-card shadow-sm"
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              />
+            )}
+            <span className="relative z-10">
+              {option === "login" ? "Login" : "Sign up"}
+            </span>
           </button>
         ))}
       </div>
+
+      {googleOAuthEnabled && (
+        <>
+          <button
+            type="button"
+            disabled={isGoogleSubmitting || isSubmitting}
+            onClick={() => void handleGoogleSignIn()}
+            className="mt-5 inline-flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-border bg-card text-sm font-semibold text-foreground transition hover:bg-secondary/50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <svg aria-hidden="true" viewBox="0 0 48 48" className="size-5">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" />
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 38.05 46.98 31.86 46.98 24.55Z" />
+              <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.97-6.19Z" />
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.45-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" />
+            </svg>
+            {isGoogleSubmitting ? "Connecting to Google..." : "Continue with Google"}
+          </button>
+          <div className="my-5 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            or continue with email
+            <span className="h-px flex-1 bg-border" />
+          </div>
+        </>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <label className="block text-xs font-semibold text-[#46544c]">
@@ -165,7 +246,7 @@ export default function LoginForm() {
           <div className="-mt-2 text-right">
             <Link
               href="/forgot-password"
-              className="text-xs font-semibold text-[#315d4c] underline-offset-2 hover:underline"
+              className="text-xs font-semibold text-primary underline-offset-2 hover:underline"
             >
               Forgot password?
             </Link>
@@ -183,7 +264,7 @@ export default function LoginForm() {
         {statusMessage && (
           <p
             role="status"
-            className="rounded-lg border border-[#dce6de] bg-[#f4f8f5] px-3.5 py-3 text-sm text-[#315d4c]"
+            className="rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-3 text-sm text-primary"
           >
             {statusMessage}
           </p>
@@ -192,7 +273,7 @@ export default function LoginForm() {
         <button
           type="submit"
           disabled={isSubmitting || (isLoading && mode === "login")}
-          className="h-11 w-full rounded-lg bg-[#214f40] px-6 text-sm font-semibold text-white transition hover:bg-[#193d32] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214f40]"
+          className="h-12 w-full rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting
             ? "Please wait..."

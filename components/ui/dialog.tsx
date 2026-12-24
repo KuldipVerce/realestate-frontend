@@ -12,13 +12,18 @@ export const DialogDescription = DialogPrimitive.Description;
 export function DialogContent({
   children,
   className = "",
+  overlayClassName = "",
   ...props
-}: ComponentProps<typeof DialogPrimitive.Content>) {
+}: ComponentProps<typeof DialogPrimitive.Content> & {
+  overlayClassName?: string;
+}) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-[70] bg-black/40 backdrop-blur-[1px]" />
+      <DialogPrimitive.Overlay
+        className={`fixed inset-0 z-[70] bg-black/40 backdrop-blur-[1px] ${overlayClassName}`}
+      />
       <DialogPrimitive.Content
-        className={`fixed left-1/2 top-1/2 z-[71] max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-[#e7ebe8] bg-white p-6 shadow-2xl outline-none ${className}`}
+        className={`fixed left-1/2 top-1/2 z-[71] max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-luxury outline-none ${className}`}
         {...props}
       >
         {children}

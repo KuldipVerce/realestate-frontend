@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Building2, FileText, ShieldCheck, Users } from "lucide-react";
 import SiteHeader from "@/components/site-header";
 import { useAuth } from "@/components/auth-provider";
 import LeadsDataTable from "@/components/admin/leads-data-table";
@@ -26,11 +26,11 @@ function AdminLoading() {
         {[1, 2, 3, 4, 5].map((item) => (
           <div
             key={item}
-            className="h-28 animate-pulse rounded-2xl border border-[#e7ebe8] bg-white"
+            className="h-28 animate-pulse rounded-2xl border border-border/75 bg-card"
           />
         ))}
       </div>
-      <div className="h-[420px] animate-pulse rounded-2xl border border-[#e7ebe8] bg-white" />
+      <div className="h-[420px] animate-pulse rounded-2xl border border-border/75 bg-card" />
     </div>
   );
 }
@@ -127,10 +127,8 @@ export default function AdminPage() {
   const isCheckingAccess = isLoading || (Boolean(user) && roleLoading);
 
   return (
-    <main className="min-h-screen bg-[#f7f8f6]">
-      <div className="border-b border-[#e7ebe8] bg-white">
-        <SiteHeader />
-      </div>
+    <main className="min-h-screen bg-background">
+      <SiteHeader />
 
       <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-8 sm:px-8 sm:pt-10">
         {isCheckingAccess ? (
@@ -165,15 +163,63 @@ export default function AdminPage() {
         ) : (
           <>
             <div className="mb-7">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-[#688573]">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-primary/75">
                 Property & lead management
               </p>
-              <h1 className="text-3xl font-semibold tracking-[-1.2px] text-[#1d2925] sm:text-[38px]">
+              <h1 className="font-display text-3xl font-semibold tracking-[-1.2px] text-foreground sm:text-[38px]">
                 Admin Panel
               </h1>
-              <p className="mt-2 text-sm text-[#78827d]">
+              <p className="mt-2 text-sm text-muted-foreground">
                 Review listings, manage inquiries, and resolve property reports.
               </p>
+            </div>
+
+            <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {[
+                {
+                  label: "Verified leads",
+                  value: leads.filter((lead) => lead.status === "verified").length,
+                  icon: Users,
+                  loading: isLoadingLeads,
+                },
+                {
+                  label: "All listings",
+                  value: properties.length,
+                  icon: Building2,
+                  loading: isLoadingProperties,
+                },
+                {
+                  label: "Awaiting review",
+                  value: properties.filter(
+                    (property) => property.moderationStatus === "pending",
+                  ).length,
+                  icon: ShieldCheck,
+                  loading: isLoadingProperties,
+                },
+                {
+                  label: "Open reports",
+                  value: reports.length,
+                  icon: FileText,
+                  loading: isLoadingReports,
+                },
+              ].map(({ label, value, icon: Icon, loading }) => (
+                <div
+                  key={label}
+                  className="flex items-center gap-3 rounded-2xl border border-border/75 bg-card p-4 shadow-sm"
+                >
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gold-soft text-forest-rich">
+                    <Icon size={18} />
+                  </span>
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {label}
+                    </p>
+                    <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-foreground">
+                      {loading ? "—" : value}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
 
             <Tabs defaultValue="leads">

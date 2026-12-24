@@ -31,7 +31,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Sheet,
   SheetContent,
@@ -325,38 +331,47 @@ export default function PropertyReports({
         </p>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-[#e7ebe8] bg-white shadow-[0_8px_24px_rgba(25,48,37,0.035)]">
-        <div className="flex flex-col gap-3 border-b border-[#edf0ed] p-4 sm:flex-row sm:items-center sm:justify-between">
-          <label className="relative min-w-0 flex-1 sm:max-w-md">
-            <Search
-              size={17}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#89938d]"
-            />
-            <Input
-              value={globalFilter}
-              onChange={(event) => table.setGlobalFilter(event.target.value)}
-              placeholder="Search reports, properties, details..."
-              aria-label="Search property reports"
-              className="pl-9 pr-3"
-            />
-          </label>
-          <Select
-            aria-label="Filter reports by status"
-            value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(event.target.value as ReportFilter)
-            }
-          >
-            <option value="all">All statuses</option>
-            {PROPERTY_REPORT_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {PROPERTY_REPORT_STATUS_LABELS[status]}
-              </option>
-            ))}
-          </Select>
+      <section className="overflow-hidden rounded-2xl border border-border/75 bg-card shadow-sm">
+        <div className="space-y-3 border-b border-border/70 p-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label className="relative flex w-full min-w-[240px] max-w-md flex-1">
+              <Search
+                size={17}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#89938d]"
+              />
+              <Input
+                value={globalFilter}
+                onChange={(event) => table.setGlobalFilter(event.target.value)}
+                placeholder="Search reports, properties, details..."
+                aria-label="Search property reports"
+                className="pl-9 pr-3"
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 border-t border-border/60 pt-3">
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => setStatusFilter(value as ReportFilter)}
+            >
+              <SelectTrigger
+                aria-label="Filter reports by status"
+                className="w-full shrink-0 sm:w-[190px]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                {PROPERTY_REPORT_STATUSES.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {PROPERTY_REPORT_STATUS_LABELS[status]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
-        <Table>
+        <Table className="min-w-[780px]">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
@@ -560,21 +575,27 @@ export default function PropertyReports({
                   Set report status
                 </label>
                 <Select
-                  id="report-status-update"
                   value={selectedReport.status}
-                  onChange={(event) =>
+                  onValueChange={(value) =>
                     void saveReport({
-                      status: event.target.value as PropertyReportStatus,
+                      status: value as PropertyReportStatus,
                     })
                   }
                   disabled={isSaving}
-                  className="col-span-2"
                 >
-                  {PROPERTY_REPORT_STATUSES.map((status) => (
-                    <option key={status} value={status}>
-                      {PROPERTY_REPORT_STATUS_LABELS[status]}
-                    </option>
-                  ))}
+                  <SelectTrigger
+                    aria-label="Set report status"
+                    className="col-span-2 w-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PROPERTY_REPORT_STATUSES.map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {PROPERTY_REPORT_STATUS_LABELS[status]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
                 <button
                   type="button"
