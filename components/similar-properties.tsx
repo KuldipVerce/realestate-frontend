@@ -78,7 +78,7 @@ export default function SimilarProperties({
           {errorMessage}
         </p>
       ) : isLoading ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((item) => (
             <div
               key={item}
@@ -87,9 +87,12 @@ export default function SimilarProperties({
           ))}
         </div>
       ) : (
-        <StaggerGrid className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <StaggerGrid
+          animateOnMount
+          className="grid min-w-0 grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4"
+        >
           {properties.map((property) => (
-            <StaggerItem key={property.id} className="h-full">
+            <StaggerItem key={property.id} className="h-full min-w-0">
               <PropertyCard listing={property} />
             </StaggerItem>
           ))}
