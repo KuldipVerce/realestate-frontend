@@ -8,6 +8,18 @@ import { supabase } from "@/lib/supabase";
 
 type AuthMode = "login" | "signup";
 
+function getSafeNextPath(): string {
+  const candidate = new URLSearchParams(window.location.search).get("next");
+  if (!candidate) {
+    return "/";
+  }
+
+  const destination = new URL(candidate, window.location.origin);
+  return destination.origin === window.location.origin
+    ? `${destination.pathname}${destination.search}${destination.hash}`
+    : "/";
+}
+
 export default function LoginForm() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
@@ -26,7 +38,7 @@ export default function LoginForm() {
 
   useEffect(() => {
     if (!isLoading && user) {
-      router.replace("/");
+      router.replace(getSafeNextPath());
     }
   }, [isLoading, router, user]);
 
@@ -49,7 +61,7 @@ export default function LoginForm() {
         if (error) {
           throw error;
         }
-        router.replace("/");
+        router.replace(getSafeNextPath());
         return;
       }
 
@@ -62,7 +74,7 @@ export default function LoginForm() {
       }
 
       if (data.session) {
-        router.replace("/");
+        router.replace(getSafeNextPath());
       } else {
         setStatusMessage(
           "Account created. Check your email to confirm your address, then log in.",

@@ -7,12 +7,17 @@ import SiteHeader from "@/components/site-header";
 import { useAuth } from "@/components/auth-provider";
 import LeadsDataTable from "@/components/admin/leads-data-table";
 import PropertiesModeration from "@/components/admin/properties-moderation";
+import PropertyReports from "@/components/admin/property-reports";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getLeads, type Lead } from "@/lib/leads";
 import {
   getPropertiesForModeration,
   type PropertyListing,
 } from "@/lib/properties";
+import {
+  getPropertyReports,
+  type PropertyReportWithProperty,
+} from "@/lib/property-engagement";
 
 function AdminLoading() {
   return (
@@ -39,6 +44,9 @@ export default function AdminPage() {
   const [properties, setProperties] = useState<PropertyListing[]>([]);
   const [isLoadingProperties, setIsLoadingProperties] = useState(true);
   const [propertiesError, setPropertiesError] = useState("");
+  const [reports, setReports] = useState<PropertyReportWithProperty[]>([]);
+  const [isLoadingReports, setIsLoadingReports] = useState(true);
+  const [reportsError, setReportsError] = useState("");
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -84,6 +92,26 @@ export default function AdminPage() {
     }
   }, [role, user]);
 
+  const loadReports = useCallback(async () => {
+    if (!user || role !== "admin") {
+      return;
+    }
+
+    setIsLoadingReports(true);
+    setReportsError("");
+    try {
+      setReports(await getPropertyReports());
+    } catch (error) {
+      setReportsError(
+        error instanceof Error
+          ? error.message
+          : "Unable to load property reports.",
+      );
+    } finally {
+      setIsLoadingReports(false);
+    }
+  }, [role, user]);
+
   useEffect(() => {
     void loadLeads();
   }, [loadLeads]);
@@ -91,6 +119,10 @@ export default function AdminPage() {
   useEffect(() => {
     void loadProperties();
   }, [loadProperties]);
+
+  useEffect(() => {
+    void loadReports();
+  }, [loadReports]);
 
   const isCheckingAccess = isLoading || (Boolean(user) && roleLoading);
 
@@ -140,7 +172,7 @@ export default function AdminPage() {
                 Admin Panel
               </h1>
               <p className="mt-2 text-sm text-[#78827d]">
-                Review property listings and manage property inquiries.
+                Review listings, manage inquiries, and resolve property reports.
               </p>
             </div>
 
@@ -150,6 +182,7 @@ export default function AdminPage() {
                 <TabsTrigger value="properties">
                   Properties Moderation
                 </TabsTrigger>
+                <TabsTrigger value="reports">Reports</TabsTrigger>
               </TabsList>
 
               <TabsContent value="leads" forceMount className="mt-6">
@@ -194,6 +227,28 @@ export default function AdminPage() {
                     properties={properties}
                     adminUserId={user.id}
                     onPropertiesChange={setProperties}
+                  />
+                )}
+              </TabsContent>
+
+              <TabsContent value="reports" className="mt-6">
+                {reportsError ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <p role="alert">{reportsError}</p>
+                    <button
+                      type="button"
+                      onClick={() => void loadReports()}
+                      className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-800 transition hover:bg-red-100"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                ) : isLoadingReports ? (
+                  <AdminLoading />
+                ) : (
+                  <PropertyReports
+                    reports={reports}
+                    onReportsChange={setReports}
                   />
                 )}
               </TabsContent>

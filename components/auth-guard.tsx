@@ -4,15 +4,21 @@ import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 
-export default function AuthGuard({ children }: { children: ReactNode }) {
+export default function AuthGuard({
+  children,
+  redirectTo = "/login",
+}: {
+  children: ReactNode;
+  redirectTo?: string;
+}) {
   const router = useRouter();
   const { user, isLoading } = useAuth();
 
   useEffect(() => {
     if (!isLoading && !user) {
-      router.replace("/login");
+      router.replace(redirectTo);
     }
-  }, [isLoading, router, user]);
+  }, [isLoading, redirectTo, router, user]);
 
   if (isLoading || !user) {
     return (

@@ -2,14 +2,18 @@ import { createClient } from "@supabase/supabase-js";
 import type {
   AreaUnit,
   Furnishing,
+  LeadType,
   ListingStatus,
   ModerationStatus,
   OwnershipType,
   PostedBy,
+  PreferredVisitSlot,
   PossessionStatus,
   PropertyAge,
   PropertyCategory,
   PropertyFacing,
+  PropertyReportReason,
+  PropertyReportStatus,
   PropertyType,
 } from "@/lib/property-types";
 
@@ -124,6 +128,9 @@ type LeadRow = {
   email: string;
   message: string;
   status: LeadStatus;
+  lead_type: LeadType;
+  preferred_visit_date: string | null;
+  preferred_visit_slot: PreferredVisitSlot | null;
   admin_notes: string | null;
   verified_at: string | null;
   verified_by: string | null;
@@ -141,6 +148,9 @@ type LeadInsert = Pick<
       | "id"
       | "entry_no"
       | "status"
+      | "lead_type"
+      | "preferred_visit_date"
+      | "preferred_visit_slot"
       | "admin_notes"
       | "verified_at"
       | "verified_by"
@@ -148,6 +158,26 @@ type LeadInsert = Pick<
       | "updated_at"
     >
   >;
+
+type SavedPropertyRow = {
+  user_id: string;
+  property_id: string;
+  created_at: string;
+};
+
+type PropertyReportRow = {
+  id: string;
+  entry_no: number;
+  property_id: string | null;
+  reporter_user_id: string | null;
+  reason: PropertyReportReason;
+  details: string | null;
+  reporter_contact: string | null;
+  status: PropertyReportStatus;
+  admin_notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
 
 type UserRoleRow = {
   user_id: string;
@@ -168,6 +198,38 @@ export type Database = {
         Row: LeadRow;
         Insert: LeadInsert;
         Update: Partial<Omit<LeadRow, "id" | "entry_no" | "created_at">>;
+        Relationships: [];
+      };
+      saved_properties: {
+        Row: SavedPropertyRow;
+        Insert: Pick<SavedPropertyRow, "user_id" | "property_id"> &
+          Partial<Pick<SavedPropertyRow, "created_at">>;
+        Update: never;
+        Relationships: [];
+      };
+      property_reports: {
+        Row: PropertyReportRow;
+        Insert: Pick<PropertyReportRow, "property_id" | "reason"> &
+          Partial<
+            Pick<
+              PropertyReportRow,
+              | "id"
+              | "entry_no"
+              | "reporter_user_id"
+              | "details"
+              | "reporter_contact"
+              | "status"
+              | "admin_notes"
+              | "created_at"
+              | "updated_at"
+            >
+          >;
+        Update: Partial<
+          Omit<
+            PropertyReportRow,
+            "id" | "entry_no" | "property_id" | "reporter_user_id" | "created_at"
+          >
+        >;
         Relationships: [];
       };
       user_roles: {
@@ -194,6 +256,9 @@ export type Database = {
           phone: string;
           email: string | null;
           message: string | null;
+          lead_type: LeadType;
+          preferred_visit_date: string | null;
+          preferred_visit_slot: PreferredVisitSlot | null;
           verified_at: string | null;
           created_at: string;
         }[];
