@@ -98,7 +98,7 @@ const imageExtensions: Record<string, string> = {
 	"image/webp": "webp",
 };
 
-function mapProperty(row: PropertyRow): PropertyListing {
+export function mapProperty(row: PropertyRow): PropertyListing {
 	const image = row.image;
 	const gallery = row.gallery?.filter(Boolean) ?? [];
 
