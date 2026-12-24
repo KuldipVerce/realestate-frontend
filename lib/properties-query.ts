@@ -9,6 +9,10 @@ import type {
 	PropertyType,
 	PropertyTransaction,
 } from "@/lib/property-types";
+import {
+	COMMERCIAL_PROPERTY_TYPES,
+	RESIDENTIAL_PROPERTY_TYPES,
+} from "@/lib/property-types";
 
 export const PAGE_SIZE = 12;
 
@@ -22,7 +26,7 @@ export type PublicPropertyFilters = {
 	q?: string;
 	transaction?: PropertyTransaction | "";
 	category?: PropertyCategory | "";
-	type?: PropertyType | "";
+	type?: PropertyType | PropertyType[] | "";
 	city?: string;
 	minPrice?: string;
 	maxPrice?: string;
@@ -37,6 +41,35 @@ export type PublicPropertyFilters = {
 	sort?: PropertySort;
 	page?: number;
 };
+
+export type PropertyBrowseFilters = {
+	q: string;
+	transaction: PropertyTransaction | "";
+	category: PropertyCategory | "";
+	type: PropertyType[];
+	city: string;
+	minPrice: string;
+	maxPrice: string;
+	minArea: string;
+	maxArea: string;
+	bhk: string[];
+	furnishing: Furnishing | "";
+	possession: PossessionStatus | "";
+	facing: PropertyFacing | "";
+	postedBy: PostedBy | "";
+	verified: boolean;
+	sort: PropertySort;
+	page: number;
+};
+
+const ALLOWED_PROPERTY_TYPES = new Set<PropertyType>([
+	...RESIDENTIAL_PROPERTY_TYPES,
+	...COMMERCIAL_PROPERTY_TYPES,
+]);
+const LAND_PROPERTY_TYPES = new Set<PropertyType>([
+	"plot",
+	"commercial_land",
+]);
 
 export function sanitizeSearchTerm(value: string): string {
 	return value
@@ -74,8 +107,18 @@ export async function getPublicProperties(
 	if (filters.category) {
 		query = query.eq("property_category", filters.category);
 	}
-	if (filters.type) {
-		query = query.eq("property_type", filters.type);
+	const requestedTypes = Array.isArray(filters.type)
+		? filters.type
+		: filters.type
+			? [filters.type]
+			: [];
+	const validTypes = [...new Set(
+		requestedTypes.filter((type) => ALLOWED_PROPERTY_TYPES.has(type)),
+	)];
+	if (validTypes.length === 1) {
+		query = query.eq("property_type", validTypes[0]);
+	} else if (validTypes.length > 1) {
+		query = query.in("property_type", validTypes);
 	}
 
 	const city = (filters.city ?? "").trim().replace(/[*%_\\]/g, "");
@@ -102,8 +145,8 @@ export async function getPublicProperties(
 
 	const hideBedrooms =
 		filters.category === "commercial" ||
-		filters.type === "plot" ||
-		filters.type === "commercial_land";
+		(validTypes.length > 0 &&
+			validTypes.every((type) => LAND_PROPERTY_TYPES.has(type)));
 	const bhk = hideBedrooms ? [] : (filters.bhk ?? []);
 	const exactBedrooms = bhk.filter((bedroom) =>
 		["1", "2", "3"].includes(bedroom),
