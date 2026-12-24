@@ -7,6 +7,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { getMyProperties, type PropertyListing } from "@/lib/properties";
 import { getMyPropertyLeads, type OwnerPropertyLead } from "@/lib/leads";
+import {
+	LEAD_TYPE_LABELS,
+	PREFERRED_VISIT_SLOT_LABELS,
+} from "@/lib/property-meta";
+import type { LeadType } from "@/lib/property-types";
 
 function getWhatsAppNumber(phone: string): string {
 	const digits = phone.replace(/\D/g, "");
@@ -27,6 +32,7 @@ export default function OwnerLeadInbox() {
 	const [leads, setLeads] = useState<OwnerPropertyLead[]>([]);
 	const [properties, setProperties] = useState<PropertyListing[]>([]);
 	const [search, setSearch] = useState("");
+	const [typeFilter, setTypeFilter] = useState<"all" | LeadType>("all");
 	const [isLoading, setIsLoading] = useState(true);
 	const [errorMessage, setErrorMessage] = useState("");
 	const [retryKey, setRetryKey] = useState(0);
@@ -62,6 +68,8 @@ export default function OwnerLeadInbox() {
 		return leads.filter((lead) => {
 			const matchesProperty =
 				!selectedProperty || lead.property_id === selectedProperty;
+			const matchesType =
+				typeFilter === "all" || lead.lead_type === typeFilter;
 			const matchesSearch =
 				!query ||
 				[
@@ -71,9 +79,9 @@ export default function OwnerLeadInbox() {
 					lead.property_title,
 					lead.message,
 				].some((value) => value?.toLocaleLowerCase().includes(query));
-			return matchesProperty && matchesSearch;
+			return matchesProperty && matchesType && matchesSearch;
 		});
-	}, [leads, search, selectedProperty]);
+	}, [leads, search, selectedProperty, typeFilter]);
 
 	function changeProperty(propertyId: string) {
 		const params = new URLSearchParams(searchString);
@@ -90,6 +98,7 @@ export default function OwnerLeadInbox() {
 
 	function clearFilters() {
 		setSearch("");
+		setTypeFilter("all");
 		changeProperty("");
 	}
 
@@ -111,7 +120,7 @@ export default function OwnerLeadInbox() {
 				Only admin-verified inquiries appear here to protect you from spam.
 			</p>
 
-			<div className="mb-6 grid gap-3 rounded-2xl border border-[#e4eae5] bg-white p-4 sm:grid-cols-[1fr_280px]">
+			<div className="mb-6 grid gap-3 rounded-2xl border border-[#e4eae5] bg-white p-4 sm:grid-cols-[1fr_220px_180px]">
 				<label className="flex h-11 items-center gap-2 rounded-lg border border-[#dce6de] px-3 text-[#78827d]">
 					<Search size={16} />
 					<input
@@ -135,6 +144,24 @@ export default function OwnerLeadInbox() {
 						{properties.map((property) => (
 							<option key={property.id} value={property.id}>
 								{property.title}
+							</option>
+						))}
+					</select>
+				</label>
+				<label className="text-xs font-semibold text-[#68736d]">
+					Lead type
+					<select
+						value={typeFilter}
+						onChange={(event) =>
+							setTypeFilter(event.target.value as "all" | LeadType)
+						}
+						aria-label="Filter leads by type"
+						className="mt-1 h-11 w-full rounded-lg border border-[#dce6de] bg-white px-3 text-sm font-normal text-[#25332d] outline-none"
+					>
+						<option value="all">All lead types</option>
+						{(["inquiry", "site_visit"] as const).map((type) => (
+							<option key={type} value={type}>
+								{LEAD_TYPE_LABELS[type]}
 							</option>
 						))}
 					</select>
@@ -178,7 +205,7 @@ export default function OwnerLeadInbox() {
 							? "When an admin verifies an inquiry for one of your properties, it will appear here."
 							: "Try a different search or clear the property filter."}
 					</p>
-					{(search || selectedProperty) && (
+					{(search || selectedProperty || typeFilter !== "all") && (
 						<button
 							type="button"
 							onClick={clearFilters}
@@ -205,9 +232,14 @@ export default function OwnerLeadInbox() {
 							>
 								<div className="flex flex-wrap items-start justify-between gap-3">
 									<div>
-										<p className="text-[11px] font-semibold uppercase tracking-wide text-[#688573]">
-											Entry #{lead.entry_no}
-										</p>
+										<div className="flex flex-wrap items-center gap-2">
+											<p className="text-[11px] font-semibold uppercase tracking-wide text-[#688573]">
+												Entry #{lead.entry_no}
+											</p>
+											<span className="rounded-full bg-[#f1f5f1] px-2.5 py-1 text-[10px] font-semibold text-[#436b56]">
+												{LEAD_TYPE_LABELS[lead.lead_type]}
+											</span>
+										</div>
 										<h2 className="mt-1 text-lg font-semibold text-[#1d2925]">
 											{lead.full_name}
 										</h2>
@@ -228,6 +260,23 @@ export default function OwnerLeadInbox() {
 										{lead.property_location}, {lead.property_city}
 									</span>
 								</Link>
+
+								{lead.lead_type === "site_visit" && (
+									<p className="mt-3 rounded-lg border border-[#dce6de] bg-[#f7faf7] px-3 py-2 text-xs font-medium text-[#315d4c]">
+										Visit requested:{" "}
+										{lead.preferred_visit_date
+											? new Date(
+													`${lead.preferred_visit_date}T00:00:00`,
+												).toLocaleDateString("en-IN", {
+													day: "numeric",
+													month: "short",
+													year: "numeric",
+												})
+											: "Date not provided"}
+										{lead.preferred_visit_slot &&
+											` · ${PREFERRED_VISIT_SLOT_LABELS[lead.preferred_visit_slot]}`}
+									</p>
+								)}
 
 								<p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-[#46544c]">
 									{lead.message || "No message included."}

@@ -2,6 +2,12 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { submitLead } from "@/lib/leads";
+import {
+  PREFERRED_VISIT_SLOTS,
+  type LeadType,
+  type PreferredVisitSlot,
+} from "@/lib/property-types";
+import { PREFERRED_VISIT_SLOT_LABELS } from "@/lib/property-meta";
 
 type ContactOwnerFormProps = {
   propertyId: string;
@@ -16,6 +22,11 @@ export default function ContactOwnerForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCoolingDown, setIsCoolingDown] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [leadType, setLeadType] = useState<LeadType>("inquiry");
+  const [submittedLeadType, setSubmittedLeadType] =
+    useState<LeadType>("inquiry");
+  const [visitDate, setVisitDate] = useState("");
+  const [visitSlot, setVisitSlot] = useState<PreferredVisitSlot | "">("");
   const isSubmittingRef = useRef(false);
   const cooldownTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -27,6 +38,12 @@ export default function ContactOwnerForm({
     },
     [],
   );
+
+  const localToday = new Date(
+    Date.now() - new Date().getTimezoneOffset() * 60_000,
+  )
+    .toISOString()
+    .slice(0, 10);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,6 +78,18 @@ export default function ContactOwnerForm({
       setErrorMessage("Message must be 4,000 characters or fewer.");
       return;
     }
+    if (leadType === "site_visit") {
+      if (!visitDate || visitDate < localToday) {
+        setErrorMessage("Choose today or a future date for the site visit.");
+        return;
+      }
+      if (
+        !PREFERRED_VISIT_SLOTS.some((slot) => slot === visitSlot)
+      ) {
+        setErrorMessage("Choose a preferred time slot for the site visit.");
+        return;
+      }
+    }
 
     isSubmittingRef.current = true;
     setIsSubmitting(true);
@@ -72,8 +101,17 @@ export default function ContactOwnerForm({
         phone,
         email,
         message,
+        lead_type: leadType,
+        preferred_visit_date:
+          leadType === "site_visit" ? visitDate : null,
+        preferred_visit_slot:
+          leadType === "site_visit" && visitSlot ? visitSlot : null,
       });
+      setSubmittedLeadType(leadType);
       form.reset();
+      setLeadType("inquiry");
+      setVisitDate("");
+      setVisitSlot("");
       setSubmitted(true);
       setIsCoolingDown(true);
       cooldownTimerRef.current = setTimeout(() => {
@@ -107,8 +145,9 @@ export default function ContactOwnerForm({
           role="status"
           className="mt-5 rounded-xl border border-[#d7e8dc] bg-[#f2f7f3] p-4 text-sm leading-6 text-[#315d4c]"
         >
-          Your inquiry has been sent. The property owner can now follow up with
-          you.
+          Your{" "}
+          {submittedLeadType === "site_visit" ? "site visit request" : "inquiry"}{" "}
+          has been sent. The property owner can now follow up with you.
           <button
             type="button"
             onClick={() => setSubmitted(false)}
@@ -123,6 +162,30 @@ export default function ContactOwnerForm({
           onSubmit={handleSubmit}
           className="mt-5 space-y-3"
         >
+          <div
+            className="grid grid-cols-2 rounded-xl bg-[#f1f5f1] p-1"
+            role="group"
+            aria-label="Choose inquiry type"
+          >
+            {(["inquiry", "site_visit"] as const).map((type) => (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={leadType === type}
+                onClick={() => {
+                  setLeadType(type);
+                  setErrorMessage("");
+                }}
+                className={`h-9 rounded-lg text-xs font-semibold transition ${
+                  leadType === type
+                    ? "bg-white text-[#214f40] shadow-sm"
+                    : "text-[#78827d] hover:text-[#315d4c]"
+                }`}
+              >
+                {type === "inquiry" ? "General inquiry" : "Request a visit"}
+              </button>
+            ))}
+          </div>
           <label className="block text-xs font-semibold text-[#46544c]">
             Your name
             <input
@@ -168,6 +231,41 @@ export default function ContactOwnerForm({
               className="mt-1.5 w-full resize-y rounded-lg border border-[#dfe5e0] bg-white px-3 py-2.5 text-sm font-normal leading-5 text-[#1d2925] outline-none transition focus:border-[#668b72] focus:ring-2 focus:ring-[#668b72]/15"
             />
           </label>
+          {leadType === "site_visit" && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-xs font-semibold text-[#46544c]">
+                Preferred visit date
+                <input
+                  type="date"
+                  name="preferred_visit_date"
+                  min={localToday}
+                  required
+                  value={visitDate}
+                  onChange={(event) => setVisitDate(event.target.value)}
+                  className={inputClassName}
+                />
+              </label>
+              <label className="block text-xs font-semibold text-[#46544c]">
+                Preferred time
+                <select
+                  name="preferred_visit_slot"
+                  required
+                  value={visitSlot}
+                  onChange={(event) =>
+                    setVisitSlot(event.target.value as PreferredVisitSlot | "")
+                  }
+                  className={inputClassName}
+                >
+                  <option value="">Choose a slot</option>
+                  {PREFERRED_VISIT_SLOTS.map((slot) => (
+                    <option key={slot} value={slot}>
+                      {PREFERRED_VISIT_SLOT_LABELS[slot]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
 
           {errorMessage && (
             <p
@@ -184,10 +282,14 @@ export default function ContactOwnerForm({
             className="flex h-11 w-full items-center justify-center rounded-lg bg-[#214f40] px-4 text-sm font-semibold text-white transition hover:bg-[#193d32] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#214f40]"
           >
             {isSubmitting
-              ? "Sending inquiry..."
+              ? leadType === "site_visit"
+                ? "Sending visit request..."
+                : "Sending inquiry..."
               : isCoolingDown
                 ? "Please wait..."
-                : "Send inquiry"}
+                : leadType === "site_visit"
+                  ? "Request site visit"
+                  : "Send inquiry"}
           </button>
         </form>
       )}

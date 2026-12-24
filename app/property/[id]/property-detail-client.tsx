@@ -11,6 +11,8 @@ import PropertyBadges from "@/components/property-badges";
 import PropertyLifecycleBadges from "@/components/property-lifecycle-badges";
 import SiteHeader from "@/components/site-header";
 import PropertyGallery from "@/components/property-gallery";
+import PropertyEngagementActions from "@/components/property-engagement-actions";
+import SimilarProperties from "@/components/similar-properties";
 import ContactOwnerForm from "./contact-owner-form";
 import {
   FACING_LABELS,
@@ -274,6 +276,9 @@ export default function PropertyDetailClient({
             <MapPin size={16} className="text-[#688573]" />
             {listing.location}, {listing.city}
           </p>
+          <div className="mt-4">
+            <PropertyEngagementActions listing={listing} />
+          </div>
         </div>
 
         <PropertyGallery
@@ -359,13 +364,21 @@ export default function PropertyDetailClient({
           </div>
 
           <aside className="lg:sticky lg:top-6 lg:self-start">
-            <ContactOwnerForm
-              propertyId={listing.id}
-              propertyTitle={listing.title}
-            />
+            {listing.listingStatus === "active" &&
+            listing.moderationStatus === "approved" ? (
+              <ContactOwnerForm
+                propertyId={listing.id}
+                propertyTitle={listing.title}
+              />
+            ) : (
+              <p className="rounded-2xl border border-[#e7ebe8] bg-white p-5 text-sm leading-6 text-[#78827d]">
+                Inquiries are available only for publicly listed properties.
+              </p>
+            )}
           </aside>
         </div>
       </div>
+      <SimilarProperties listing={listing} />
     </main>
   );
 }
