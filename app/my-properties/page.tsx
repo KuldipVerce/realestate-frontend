@@ -146,33 +146,63 @@ export default function MyPropertiesPage() {
 
 	return (
 		<AuthGuard>
-			<main className="min-h-screen bg-[#f7f8f6]">
+			<main className="min-h-screen bg-background">
 				<SiteHeader />
 				<section className="mx-auto max-w-[1320px] px-5 pb-20 pt-9 sm:px-8 sm:pt-12">
 					<div className="mb-7 flex flex-wrap items-end justify-between gap-4">
 						<div>
-							<p className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-[#688573]">
+							<p className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-primary/75">
 								Your listings
 							</p>
-							<h1 className="text-3xl font-semibold tracking-[-1.2px] text-[#1d2925] sm:text-[38px]">
+							<h1 className="font-display text-3xl font-semibold tracking-[-1.2px] text-foreground sm:text-[38px]">
 								My Properties
 							</h1>
-							<p className="mt-2 text-sm text-[#78827d]">
+							<p className="mt-2 text-sm text-muted-foreground">
 								Manage the properties you have posted.
 							</p>
 						</div>
 						<Link
 							href="/post-property"
-							className="rounded-full bg-[#214f40] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#193d32]"
+							className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
 						>
 							Post a property
 						</Link>
 						<Link
 							href="/my-leads"
-							className="rounded-full border border-[#dce6de] bg-white px-5 py-2.5 text-sm font-semibold text-[#315d4c] transition hover:bg-[#f4f8f5]"
+							className="rounded-full border border-border bg-card px-5 py-2.5 text-sm font-semibold text-primary transition hover:bg-secondary"
 						>
 							My Leads
 						</Link>
+					</div>
+
+					<div className="mb-6 grid gap-3 sm:grid-cols-3">
+						{[
+							{ label: "Total listings", value: properties.length },
+							{
+								label: "Live listings",
+								value: properties.filter(
+									(property) => property.listingStatus === "active",
+								).length,
+							},
+							{
+								label: "Pending review",
+								value: properties.filter(
+									(property) => property.moderationStatus === "pending",
+								).length,
+							},
+						].map((metric) => (
+							<div
+								key={metric.label}
+								className="rounded-2xl border border-border/75 bg-card p-4 shadow-sm"
+							>
+								<p className="text-xs font-medium text-muted-foreground">
+									{metric.label}
+								</p>
+								<p className="mt-2 font-display text-2xl font-semibold tabular-nums text-foreground">
+									{isLoading ? "—" : metric.value}
+								</p>
+							</div>
+						))}
 					</div>
 
 					{errorMessage && (
@@ -193,12 +223,12 @@ export default function MyPropertiesPage() {
 					)}
 
 					{isLoading ? (
-						<p className="rounded-2xl border border-[#e7ebe8] bg-white px-6 py-14 text-center text-sm text-[#78827d]">
+						<p className="rounded-2xl border border-border/75 bg-card px-6 py-14 text-center text-sm text-muted-foreground">
 							Loading your properties...
 						</p>
 					) : properties.length === 0 ? (
-						<div className="rounded-2xl border border-dashed border-[#d9e1db] bg-white px-6 py-14 text-center">
-							<p className="text-base font-semibold text-[#2c3933]">
+						<div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
+							<p className="text-base font-semibold text-foreground">
 								You haven&apos;t posted any properties yet.
 							</p>
 							<Link
@@ -214,7 +244,7 @@ export default function MyPropertiesPage() {
 							{properties.map((property) => (
 								<article
 									key={property.id}
-									className="overflow-hidden rounded-[18px] border border-[#e9edea] bg-white shadow-[0_2px_8px_rgba(25,48,37,0.025)]"
+									className="overflow-hidden rounded-2xl border border-border/75 bg-card shadow-sm"
 								>
 									<Link
 										href={`/property/${property.id}`}

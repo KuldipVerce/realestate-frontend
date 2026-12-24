@@ -13,7 +13,7 @@ export default function SiteFooter() {
     !isLoading && (!user || (!roleLoading && role === "admin"));
 
   return (
-    <footer className="bg-forest-deep text-ivory">
+    <footer className="border-t border-[#B89352]/25 bg-forest-deep text-ivory">
       <div className="mx-auto max-w-[1320px] px-5 pb-8 pt-12 sm:px-8 sm:pt-16">
         <div
           className={`grid gap-10 border-b border-gold/30 pb-10 md:gap-8 ${

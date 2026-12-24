@@ -8,11 +8,21 @@ import {
   type PreferredVisitSlot,
 } from "@/lib/property-types";
 import { PREFERRED_VISIT_SLOT_LABELS } from "@/lib/property-meta";
+import { motion } from "motion/react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type ContactOwnerFormProps = {
   propertyId: string;
   propertyTitle: string;
 };
+
+const CHOOSE_VISIT_SLOT = "__choose_visit_slot__";
 
 export default function ContactOwnerForm({
   propertyId,
@@ -132,18 +142,21 @@ export default function ContactOwnerForm({
     "mt-1.5 h-11 w-full rounded-lg border border-[#dfe5e0] bg-white px-3 text-sm font-normal text-[#1d2925] outline-none transition placeholder:text-[#a3aaa5] focus:border-[#668b72] focus:ring-2 focus:ring-[#668b72]/15";
 
   return (
-    <section className="rounded-2xl border border-[#e7ebe8] bg-white p-5 shadow-[0_8px_24px_rgba(25,48,37,0.04)] sm:p-6">
-      <h2 className="text-xl font-semibold tracking-[-0.5px] text-[#1d2925]">
+    <section
+      id="property-inquiry"
+      className="overflow-hidden rounded-2xl border border-border/75 border-t-2 border-t-gold bg-card p-5 shadow-luxury sm:p-6"
+    >
+      <h2 className="font-display text-xl font-semibold tracking-[-0.5px] text-foreground">
         Enquire / Contact Owner
       </h2>
-      <p className="mt-1 text-sm text-[#78827d]">
+      <p className="mt-1 text-sm text-muted-foreground">
         Interested in {propertyTitle}? Send an inquiry.
       </p>
 
       {submitted ? (
         <div
           role="status"
-          className="mt-5 rounded-xl border border-[#d7e8dc] bg-[#f2f7f3] p-4 text-sm leading-6 text-[#315d4c]"
+          className="mt-5 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm leading-6 text-primary"
         >
           Your{" "}
           {submittedLeadType === "site_visit" ? "site visit request" : "inquiry"}{" "}
@@ -163,7 +176,7 @@ export default function ContactOwnerForm({
           className="mt-5 space-y-3"
         >
           <div
-            className="grid grid-cols-2 rounded-xl bg-[#f1f5f1] p-1"
+            className="grid grid-cols-2 rounded-xl bg-secondary/70 p-1"
             role="group"
             aria-label="Choose inquiry type"
           >
@@ -176,13 +189,22 @@ export default function ContactOwnerForm({
                   setLeadType(type);
                   setErrorMessage("");
                 }}
-                className={`h-9 rounded-lg text-xs font-semibold transition ${
+                className={`relative h-10 rounded-lg text-xs font-semibold transition ${
                   leadType === type
-                    ? "bg-white text-[#214f40] shadow-sm"
-                    : "text-[#78827d] hover:text-[#315d4c]"
+                    ? "text-primary"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
+                {leadType === type && (
+                  <motion.span
+                    layoutId="contact-type-indicator"
+                    className="absolute inset-0 rounded-lg bg-card shadow-sm"
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                )}
+                <span className="relative z-10">
                 {type === "inquiry" ? "General inquiry" : "Request a visit"}
+                </span>
               </button>
             ))}
           </div>
@@ -247,22 +269,39 @@ export default function ContactOwnerForm({
               </label>
               <label className="block text-xs font-semibold text-[#46544c]">
                 Preferred time
-                <select
-                  name="preferred_visit_slot"
-                  required
-                  value={visitSlot}
-                  onChange={(event) =>
-                    setVisitSlot(event.target.value as PreferredVisitSlot | "")
+                <Select
+                  value={visitSlot || CHOOSE_VISIT_SLOT}
+                  onValueChange={(value) =>
+                    setVisitSlot(
+                      value === CHOOSE_VISIT_SLOT
+                        ? ""
+                        : (value as PreferredVisitSlot),
+                    )
                   }
-                  className={inputClassName}
+                  required
                 >
-                  <option value="">Choose a slot</option>
-                  {PREFERRED_VISIT_SLOTS.map((slot) => (
-                    <option key={slot} value={slot}>
-                      {PREFERRED_VISIT_SLOT_LABELS[slot]}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    aria-label="Preferred time"
+                    className={inputClassName}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={CHOOSE_VISIT_SLOT}>
+                      Choose a slot
+                    </SelectItem>
+                    {PREFERRED_VISIT_SLOTS.map((slot) => (
+                      <SelectItem key={slot} value={slot}>
+                        {PREFERRED_VISIT_SLOT_LABELS[slot]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <input
+                  type="hidden"
+                  name="preferred_visit_slot"
+                  value={visitSlot}
+                />
               </label>
             </div>
           )}
