@@ -48,7 +48,7 @@ export function RevealSection({
     <motion.section
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, amount: 0.15 }}
+      viewport={{ once: true, amount: "some" }}
       variants={revealVariants}
       {...props}
     >
@@ -59,13 +59,18 @@ export function RevealSection({
 
 export function StaggerGrid({
   children,
+  animateOnMount = false,
   ...props
-}: MotionContainerProps & { children: ReactNode }) {
+}: MotionContainerProps & {
+  children: ReactNode;
+  animateOnMount?: boolean;
+}) {
   return (
     <motion.div
       initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.15 }}
+      animate={animateOnMount ? "visible" : undefined}
+      whileInView={animateOnMount ? undefined : "visible"}
+      viewport={{ once: true, amount: "some" }}
       variants={{
         hidden: {},
         visible: {
