@@ -569,9 +569,12 @@ export default function PropertyBrowse() {
 				{isLoading ? (
 					<ListingSkeletons />
 				) : loadError ? null : properties.length > 0 ? (
-					<StaggerGrid className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
+					<StaggerGrid
+						animateOnMount
+						className="grid min-w-0 grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3"
+					>
 						{properties.map((listing, index) => (
-							<StaggerItem key={listing.id} className="h-full">
+							<StaggerItem key={listing.id} className="h-full min-w-0">
 								<PropertyCard
 									listing={listing}
 									loading={index === 0 ? "eager" : "lazy"}

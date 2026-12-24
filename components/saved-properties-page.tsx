@@ -146,14 +146,17 @@ export default function SavedPropertiesPage() {
           </Link>
         </div>
       ) : (
-        <StaggerGrid className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerGrid
+          animateOnMount
+          className="grid min-w-0 grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3"
+        >
           {items.map(({ reference, property }) =>
             property ? (
-              <StaggerItem key={property.id} className="h-full">
+              <StaggerItem key={property.id} className="h-full min-w-0">
                 <PropertyCard listing={property} />
               </StaggerItem>
             ) : (
-              <StaggerItem key={reference.property_id} className="h-full">
+              <StaggerItem key={reference.property_id} className="h-full min-w-0">
                 <article className="flex min-h-56 flex-col items-start justify-between rounded-2xl border border-border/75 bg-card p-5">
                 <div>
                   <p className="font-semibold text-foreground">
