@@ -128,9 +128,7 @@ export default function AdminPage() {
 
   return (
     <main className="min-h-screen bg-[#f7f8f6]">
-      <div className="border-b border-[#e7ebe8] bg-white">
-        <SiteHeader />
-      </div>
+      <SiteHeader />
 
       <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-8 sm:px-8 sm:pt-10">
         {isCheckingAccess ? (

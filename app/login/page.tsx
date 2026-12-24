@@ -3,8 +3,8 @@ import SiteHeader from "@/components/site-header";
 import LoginForm from "./login-form";
 
 export const metadata: Metadata = {
-  title: "Login or sign up | Nestory",
-  description: "Sign in to manage your property listings on Nestory.",
+  title: "Login or sign up | Nviraa",
+  description: "Sign in to manage your property listings on Nviraa.",
 };
 
 export default function LoginPage() {

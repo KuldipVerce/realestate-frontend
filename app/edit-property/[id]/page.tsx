@@ -4,7 +4,7 @@ import SiteHeader from "@/components/site-header";
 import EditPropertyForm from "./edit-property-form";
 
 export const metadata: Metadata = {
-  title: "Edit property | Nestory",
+  title: "Edit property | Nviraa",
   description: "Update your property details and amenities.",
 };
 

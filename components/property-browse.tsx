@@ -929,15 +929,6 @@ export default function PropertyBrowse() {
 				)}
 			</section>
 
-			<footer className="border-t border-[#e8ece8] bg-white">
-				<div className="mx-auto flex max-w-[1320px] flex-col gap-3 px-5 py-6 text-xs text-[#78827d] sm:flex-row sm:items-center sm:justify-between sm:px-8">
-					<span className="font-semibold tracking-[-0.2px] text-[#315d4c]">
-						nestory.
-					</span>
-					<span>Helping you find your next place to call home.</span>
-					<span>© 2026 Nestory</span>
-				</div>
-			</footer>
 		</main>
 	);
 }
