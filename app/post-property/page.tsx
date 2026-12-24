@@ -23,7 +23,8 @@ export default function PostPropertyPage() {
               Find the right people for your place.
             </h1>
             <p className="mt-3 max-w-[600px] text-sm leading-6 text-[#78827d]">
-              Add a few details and your property will appear in the listings.
+              Share your property in six guided steps. New listings go public
+              only after admin approval.
             </p>
           </div>
           <PostPropertyForm />

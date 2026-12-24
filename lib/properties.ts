@@ -98,7 +98,7 @@ const imageExtensions: Record<string, string> = {
 	"image/webp": "webp",
 };
 
-function mapProperty(row: PropertyRow): PropertyListing {
+export function mapProperty(row: PropertyRow): PropertyListing {
 	const image = row.image;
 	const gallery = row.gallery?.filter(Boolean) ?? [];
 
@@ -311,13 +311,7 @@ export async function createProperty(
 		.insert({
 			user_id: userId,
 			...getPropertyWriteData(property),
-			tag: "New listing",
 			listing_status: listingStatus,
-			moderation_status: "pending",
-			is_verified: false,
-			moderation_notes: null,
-			reviewed_at: null,
-			reviewed_by: null,
 		})
 		.select("*")
 		.single();
