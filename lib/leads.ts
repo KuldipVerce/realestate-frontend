@@ -7,7 +7,13 @@ export type OwnerPropertyLead =
 export type NewLead = Pick<
   Lead,
   "property_id" | "property_title" | "full_name" | "phone" | "email" | "message"
->;
+> &
+  Partial<
+    Pick<
+      Lead,
+      "lead_type" | "preferred_visit_date" | "preferred_visit_slot"
+    >
+  >;
 
 export async function submitLead(lead: NewLead): Promise<void> {
   const { error } = await supabase.from("leads").insert(lead);

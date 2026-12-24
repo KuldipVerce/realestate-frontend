@@ -72,6 +72,12 @@ export default function SiteHeader() {
               >
                 My Leads
               </Link>
+              <Link
+                href="/saved"
+                className="text-xs font-semibold text-[#315d4c] transition hover:text-[#193d32] sm:text-sm"
+              >
+                Saved
+              </Link>
               {!roleLoading && role === "admin" && (
                 <Link
                   href="/admin"

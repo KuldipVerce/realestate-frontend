@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/components/auth-provider";
+import { SavedPropertiesProvider } from "@/components/saved-properties-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +17,9 @@ export default function RootLayout({
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <SavedPropertiesProvider>{children}</SavedPropertiesProvider>
+        </AuthProvider>
       </body>
     </html>
   );

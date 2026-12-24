@@ -65,6 +65,11 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import {
+  LEAD_TYPE_LABELS,
+  PREFERRED_VISIT_SLOT_LABELS,
+} from "@/lib/property-meta";
+import type { LeadType } from "@/lib/property-types";
 
 type LeadsDataTableProps = {
   leads: Lead[];
@@ -73,6 +78,7 @@ type LeadsDataTableProps = {
 };
 
 type StatusFilter = "all" | LeadStatus;
+type TypeFilter = "all" | LeadType;
 
 const pageSizeOptions = [10, 25, 50];
 
@@ -114,6 +120,7 @@ export default function LeadsDataTable({
   onLeadsChange,
 }: LeadsDataTableProps) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [sorting, setSorting] = useState<SortingState>([
@@ -149,6 +156,9 @@ export default function LeadsDataTable({
       if (statusFilter !== "all" && lead.status !== statusFilter) {
         return false;
       }
+      if (typeFilter !== "all" && lead.lead_type !== typeFilter) {
+        return false;
+      }
 
       const createdAt = new Date(lead.created_at).getTime();
       if (from !== null && createdAt < from) {
@@ -159,7 +169,7 @@ export default function LeadsDataTable({
       }
       return true;
     });
-  }, [dateFrom, dateTo, leads, statusFilter]);
+  }, [dateFrom, dateTo, leads, statusFilter, typeFilter]);
 
   const columns: ColumnDef<Lead>[] = [
       {
@@ -172,6 +182,43 @@ export default function LeadsDataTable({
             #{row.original.entry_no}
           </span>
         ),
+      },
+      {
+        accessorKey: "lead_type",
+        header: "Type",
+        cell: ({ row }) => (
+          <Badge variant={row.original.lead_type === "site_visit" ? "secondary" : "outline"}>
+            {LEAD_TYPE_LABELS[row.original.lead_type]}
+          </Badge>
+        ),
+      },
+      {
+        accessorKey: "preferred_visit_date",
+        header: "Visit",
+        cell: ({ row }) =>
+          row.original.lead_type === "site_visit" &&
+          row.original.preferred_visit_date ? (
+            <div className="min-w-[140px] text-xs text-[#68736d]">
+              <p>
+                {new Date(
+                  `${row.original.preferred_visit_date}T00:00:00`,
+                ).toLocaleDateString("en-IN", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </p>
+              {row.original.preferred_visit_slot && (
+                <p className="mt-1 text-[10px]">
+                  {PREFERRED_VISIT_SLOT_LABELS[
+                    row.original.preferred_visit_slot
+                  ]}
+                </p>
+              )}
+            </div>
+          ) : (
+            <span className="text-xs text-[#89938d]">—</span>
+          ),
       },
       {
         accessorKey: "created_at",
@@ -378,6 +425,9 @@ export default function LeadsDataTable({
         lead.email,
         lead.property_title,
         lead.message,
+        lead.lead_type,
+        lead.preferred_visit_date,
+        lead.preferred_visit_slot,
       ].some((value) => String(value ?? "").toLocaleLowerCase().includes(query));
     },
     getCoreRowModel: getCoreRowModel(),
@@ -524,6 +574,22 @@ export default function LeadsDataTable({
               <option value="false_lead">False / Fake</option>
             </Select>
 
+            <label className="sr-only" htmlFor="lead-type-filter">
+              Filter by lead type
+            </label>
+            <Select
+              id="lead-type-filter"
+              value={typeFilter}
+              onChange={(event) =>
+                setTypeFilter(event.target.value as TypeFilter)
+              }
+              className="text-xs font-medium"
+            >
+              <option value="all">All lead types</option>
+              <option value="inquiry">Inquiry</option>
+              <option value="site_visit">Site visit</option>
+            </Select>
+
             <label className="relative">
               <span className="sr-only">From date</span>
               <CalendarDays
@@ -576,6 +642,10 @@ export default function LeadsDataTable({
                         ? "Entry #"
                         : column.id === "created_at"
                           ? "Date"
+                          : column.id === "lead_type"
+                            ? "Type"
+                            : column.id === "preferred_visit_date"
+                              ? "Visit"
                           : column.id === "full_name"
                             ? "Name & Contact"
                             : column.id === "property_title"
@@ -594,6 +664,7 @@ export default function LeadsDataTable({
               size="sm"
               onClick={() => {
                 setStatusFilter("all");
+                setTypeFilter("all");
                 setDateFrom("");
                 setDateTo("");
                 setGlobalFilter("");
@@ -849,6 +920,31 @@ export default function LeadsDataTable({
                   <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[#f7faf7] p-4 text-sm leading-6 text-[#46544c]">
                     {selectedLead.message}
                   </p>
+                </section>
+
+                <section>
+                  <h3 className="text-xs font-bold uppercase tracking-wide text-[#89938d]">
+                    Request type
+                  </h3>
+                  <p className="mt-2 text-sm font-medium text-[#2c3933]">
+                    {LEAD_TYPE_LABELS[selectedLead.lead_type]}
+                  </p>
+                  {selectedLead.lead_type === "site_visit" && (
+                    <p className="mt-1 text-sm text-[#68736d]">
+                      Preferred visit:{" "}
+                      {selectedLead.preferred_visit_date
+                        ? new Date(
+                            `${selectedLead.preferred_visit_date}T00:00:00`,
+                          ).toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })
+                        : "Not provided"}
+                      {selectedLead.preferred_visit_slot &&
+                        ` · ${PREFERRED_VISIT_SLOT_LABELS[selectedLead.preferred_visit_slot]}`}
+                    </p>
+                  )}
                 </section>
 
                 <section>

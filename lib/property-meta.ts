@@ -3,17 +3,54 @@ import type {
   AreaUnit,
   CommercialPropertyType,
   Furnishing,
+  LeadType,
   ListingStatus,
   OwnershipType,
   PostedBy,
   ModerationStatus,
+  PreferredVisitSlot,
   PossessionStatus,
   PropertyAge,
   PropertyCategory,
   PropertyFacing,
+  PropertyReportReason,
+  PropertyReportStatus,
   PropertyType,
   ResidentialPropertyType,
 } from "@/lib/property-types";
+
+export const LEAD_TYPE_LABELS: Record<LeadType, string> = {
+  inquiry: "Inquiry",
+  site_visit: "Site visit",
+};
+
+export const PREFERRED_VISIT_SLOT_LABELS: Record<PreferredVisitSlot, string> = {
+  morning: "Morning (9 AM–12 PM)",
+  afternoon: "Afternoon (12–4 PM)",
+  evening: "Evening (4–7 PM)",
+};
+
+export const PROPERTY_REPORT_REASON_LABELS: Record<
+  PropertyReportReason,
+  string
+> = {
+  incorrect_information: "Incorrect information",
+  duplicate_listing: "Duplicate listing",
+  unavailable_property: "Unavailable property",
+  suspicious_or_fraudulent: "Suspicious or fraudulent",
+  inappropriate_content: "Inappropriate content",
+  other: "Other",
+};
+
+export const PROPERTY_REPORT_STATUS_LABELS: Record<
+  PropertyReportStatus,
+  string
+> = {
+  open: "Open",
+  in_review: "In review",
+  resolved: "Resolved",
+  dismissed: "Dismissed",
+};
 
 export const PROPERTY_CATEGORY_LABELS: Record<PropertyCategory, string> = {
   residential: "Residential",
