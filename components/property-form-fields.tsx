@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { Building2, Check, Home, KeyRound, UserRound } from "lucide-react";
 import type { PropertyListing } from "@/lib/properties";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   AREA_UNIT_LABELS,
   COMMERCIAL_PROPERTY_TYPE_LABELS,
@@ -24,6 +32,8 @@ import type {
   PropertyType,
 } from "@/lib/property-types";
 
+const SELECT_NONE = "__none__";
+
 type PropertyFormFieldsProps = {
   initialValues?: Partial<PropertyListing>;
   wizardStep?: number;
@@ -43,6 +53,25 @@ export default function PropertyFormFields({
   const [propertyType, setPropertyType] = useState<PropertyType>(
     initialValues?.propertyType ??
       (initialCategory === "residential" ? "apartment" : "office"),
+  );
+  const [postedBy, setPostedBy] = useState(
+    initialValues?.postedBy ?? "owner",
+  );
+  const [bedrooms, setBedrooms] = useState(
+    String(initialValues?.bedrooms || 1),
+  );
+  const [furnishing, setFurnishing] = useState(
+    initialValues?.furnishing ?? "",
+  );
+  const [areaUnit, setAreaUnit] = useState(
+    initialValues?.areaUnit ?? "sqft",
+  );
+  const [facing, setFacing] = useState(initialValues?.facing ?? "");
+  const [ownershipType, setOwnershipType] = useState(
+    initialValues?.ownershipType ?? "",
+  );
+  const [propertyAge, setPropertyAge] = useState(
+    initialValues?.propertyAge ?? "",
   );
   const [possessionStatus, setPossessionStatus] = useState(
     initialValues?.possessionStatus ?? "",
@@ -70,102 +99,150 @@ export default function PropertyFormFields({
     "mt-1.5 h-11 w-full rounded-lg border border-[#dfe5e0] bg-white px-3 text-sm text-[#1d2925] outline-none transition focus:border-[#668b72] focus:ring-2 focus:ring-[#668b72]/15";
   const highlightedInputClassName =
     "mt-1.5 h-11 w-full rounded-lg border border-[#88a98f] bg-[#f4f8f5] px-3 text-sm text-[#1d2925] outline-none transition focus:border-[#668b72] focus:ring-2 focus:ring-[#668b72]/15";
+  const choiceClassName = (selected: boolean) =>
+    `relative flex min-h-[76px] cursor-pointer flex-col justify-center gap-1.5 rounded-xl border p-3 transition focus-within:ring-2 focus-within:ring-ring/30 ${
+      selected
+        ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+        : "border-border bg-card hover:border-primary/35 hover:bg-background"
+    }`;
   const isStepHidden = (step: number) =>
     wizardStep !== undefined && wizardStep !== step;
 
   return (
     <>
       <div className="contents" hidden={isStepHidden(1)}>
-      <label className={labelClassName}>
-        Listing type <span className="text-[#b64a3b]">*</span>
-        <select
-          className={inputClassName}
-          name="transaction"
-          value={transaction}
-          onChange={(event) =>
-            setTransaction(event.target.value as "Buy" | "Rent")
-          }
-          required
-        >
-          <option value="Buy">Buy</option>
-          <option value="Rent">Rent</option>
-        </select>
-      </label>
-
-      <label className={labelClassName}>
-        Property category <span className="text-[#b64a3b]">*</span>
-        <select
-          className={inputClassName}
-          name="property_category"
-          value={category}
-          onChange={(event) => {
-            const nextCategory = event.target.value as PropertyCategory;
-            setCategory(nextCategory);
-            setPropertyType(
-              nextCategory === "residential" ? "apartment" : "office",
-            );
-          }}
-          required
-        >
-          {Object.entries(PROPERTY_CATEGORY_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
+      <fieldset className="sm:col-span-2">
+        <legend className={`${labelClassName} mb-2`}>
+          Listing type <span className="text-[#b64a3b">*</span>
+        </legend>
+        <div className="grid grid-cols-2 gap-3">
+          {(["Buy", "Rent"] as const).map((value) => (
+            <label key={value} className={choiceClassName(transaction === value)}>
+              <input
+                type="radio"
+                name="transaction"
+                value={value}
+                checked={transaction === value}
+                onChange={() => setTransaction(value)}
+                required
+                className="sr-only"
+              />
+              <span className="flex items-center justify-between">
+                <span className="flex items-center gap-2 font-semibold text-foreground">
+                  {value === "Buy" ? <Home size={17} /> : <KeyRound size={17} />}
+                  {value}
+                </span>
+                {transaction === value && <Check size={16} className="text-primary" />}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {value === "Buy" ? "For sale" : "For rent"}
+              </span>
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+      </fieldset>
 
-      <label className={labelClassName}>
-        Property type <span className="text-[#b64a3b]">*</span>
-        <select
-          className={inputClassName}
-          name="property_type"
-          value={propertyType}
-          onChange={(event) =>
-            setPropertyType(event.target.value as PropertyType)
-          }
-          required
-        >
+      <fieldset>
+        <legend className={`${labelClassName} mb-2`}>
+          Property category <span className="text-[#b64a3b">*</span>
+        </legend>
+        <div className="grid grid-cols-2 gap-2">
+          {(["residential", "commercial"] as const).map((value) => (
+            <label key={value} className={choiceClassName(category === value)}>
+              <input
+                type="radio"
+                name="property_category"
+                value={value}
+                checked={category === value}
+                onChange={() => {
+                  setCategory(value);
+                  setPropertyType(value === "residential" ? "apartment" : "office");
+                }}
+                required
+                className="sr-only"
+              />
+              <span className="flex items-center justify-between gap-1 text-sm font-semibold text-foreground">
+                <span className="flex items-center gap-1.5">
+                  {value === "residential" ? <Home size={15} /> : <Building2 size={15} />}
+                  {PROPERTY_CATEGORY_LABELS[value]}
+                </span>
+                {category === value && <Check size={14} className="text-primary" />}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="sm:col-span-2">
+        <legend className={`${labelClassName} mb-2`}>
+          Property type <span className="text-[#b64a3b">*</span>
+        </legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {propertyTypeOptions.map(({ type, label }) => (
-            <option key={type} value={type}>
-              {label}
-            </option>
+            <label key={type} className={choiceClassName(propertyType === type)}>
+              <input
+                type="radio"
+                name="property_type"
+                value={type}
+                checked={propertyType === type}
+                onChange={() => setPropertyType(type)}
+                required
+                className="sr-only"
+              />
+              <span className="flex items-center justify-between gap-1 text-sm font-semibold text-foreground">
+                {label}
+                {propertyType === type && <Check size={14} className="shrink-0 text-primary" />}
+              </span>
+            </label>
           ))}
-        </select>
-      </label>
-      <label className={labelClassName}>
-        Posted by <span className="text-[#b64a3b]">*</span>
-        <select
-          className={inputClassName}
-          name="posted_by"
-          defaultValue={initialValues?.postedBy ?? "owner"}
-          required
-        >
-          {Object.entries(POSTED_BY_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className={`${labelClassName} mb-2`}>
+          Posted by <span className="text-[#b64a3b">*</span>
+        </legend>
+        <div className="grid grid-cols-3 gap-2">
+          {Object.entries(POSTED_BY_LABELS).map(([value, label], index) => (
+            <label
+              key={value}
+              className={choiceClassName(postedBy === value)}
+            >
+              <input
+                type="radio"
+                name="posted_by"
+                value={value}
+                checked={postedBy === value}
+                onChange={() => setPostedBy(value as typeof postedBy)}
+                required
+                className="sr-only"
+              />
+              <span className="flex items-center justify-center gap-1 text-xs font-semibold text-foreground">
+                {index === 0 ? <UserRound size={14} /> : <Building2 size={14} />}
+                {label}
+              </span>
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+      </fieldset>
       </div>
 
       <div className="contents" hidden={isStepHidden(3)}>
       {!isLand && !isCommercialBuilding && (
         <label className={labelClassName}>
           Bedrooms
-          <select
-            className={inputClassName}
-            name="bedrooms"
-            defaultValue={initialValues?.bedrooms || 1}
-            required
-          >
+          <Select value={bedrooms} onValueChange={setBedrooms} required>
+            <SelectTrigger aria-label="Bedrooms" className={inputClassName}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
             {[1, 2, 3, 4].map((bedrooms) => (
-              <option key={bedrooms} value={bedrooms}>
+              <SelectItem key={bedrooms} value={String(bedrooms)}>
                 {bedrooms} BHK
-              </option>
+              </SelectItem>
             ))}
-          </select>
+            </SelectContent>
+          </Select>
+          <input type="hidden" name="bedrooms" value={bedrooms} />
         </label>
       )}
 
@@ -202,18 +279,25 @@ export default function PropertyFormFields({
           </label>
           <label className={labelClassName}>
             Furnishing
-            <select
-              className={inputClassName}
-              name="furnishing"
-              defaultValue={initialValues?.furnishing ?? ""}
+            <Select
+              value={furnishing || SELECT_NONE}
+              onValueChange={(value) =>
+                setFurnishing(value === SELECT_NONE ? "" : value)
+              }
             >
-              <option value="">Not specified</option>
-              {Object.entries(FURNISHING_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger aria-label="Furnishing" className={inputClassName}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_NONE}>Not specified</SelectItem>
+                {Object.entries(FURNISHING_LABELS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <input type="hidden" name="furnishing" value={furnishing} />
           </label>
         </>
       )}
@@ -282,18 +366,26 @@ export default function PropertyFormFields({
       </label>
       <label className={labelClassName}>
         Area unit <span className="text-[#b64a3b]">*</span>
-        <select
-          className={isLand ? highlightedInputClassName : inputClassName}
-          name="area_unit"
-          defaultValue={initialValues?.areaUnit ?? "sqft"}
+        <Select
+          value={areaUnit}
+          onValueChange={(value) => setAreaUnit(value as typeof areaUnit)}
           required
         >
-          {Object.entries(AREA_UNIT_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            aria-label="Area unit"
+            className={isLand ? highlightedInputClassName : inputClassName}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(AREA_UNIT_LABELS).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <input type="hidden" name="area_unit" value={areaUnit} />
       </label>
       <label className={labelClassName}>
         Other area (fallback)
@@ -310,33 +402,51 @@ export default function PropertyFormFields({
 
       <label className={labelClassName}>
         Facing
-        <select
-          className={isLand ? highlightedInputClassName : inputClassName}
-          name="facing"
-          defaultValue={initialValues?.facing ?? ""}
+        <Select
+          value={facing || SELECT_NONE}
+          onValueChange={(value) => setFacing(value === SELECT_NONE ? "" : value)}
         >
-          <option value="">Not specified</option>
-          {Object.entries(FACING_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            aria-label="Facing"
+            className={isLand ? highlightedInputClassName : inputClassName}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={SELECT_NONE}>Not specified</SelectItem>
+            {Object.entries(FACING_LABELS).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <input type="hidden" name="facing" value={facing} />
       </label>
       <label className={labelClassName}>
         Ownership type
-        <select
-          className={isLand ? highlightedInputClassName : inputClassName}
-          name="ownership_type"
-          defaultValue={initialValues?.ownershipType ?? ""}
+        <Select
+          value={ownershipType || SELECT_NONE}
+          onValueChange={(value) =>
+            setOwnershipType(value === SELECT_NONE ? "" : value)
+          }
         >
-          <option value="">Not specified</option>
-          {Object.entries(OWNERSHIP_TYPE_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger
+            aria-label="Ownership type"
+            className={isLand ? highlightedInputClassName : inputClassName}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={SELECT_NONE}>Not specified</SelectItem>
+            {Object.entries(OWNERSHIP_TYPE_LABELS).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <input type="hidden" name="ownership_type" value={ownershipType} />
       </label>
 
       {!isLand && (
@@ -372,34 +482,54 @@ export default function PropertyFormFields({
 
       <label className={labelClassName}>
         Property age
-        <select
-          className={inputClassName}
-          name="property_age"
-          defaultValue={initialValues?.propertyAge ?? ""}
+        <Select
+          value={propertyAge || SELECT_NONE}
+          onValueChange={(value) =>
+            setPropertyAge(value === SELECT_NONE ? "" : value)
+          }
         >
-          <option value="">Not specified</option>
-          {Object.entries(PROPERTY_AGE_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          <SelectTrigger aria-label="Property age" className={inputClassName}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={SELECT_NONE}>Not specified</SelectItem>
+            {Object.entries(PROPERTY_AGE_LABELS).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <input type="hidden" name="property_age" value={propertyAge} />
       </label>
       <label className={labelClassName}>
         Possession status
-        <select
-          className={inputClassName}
+        <Select
+          value={possessionStatus || SELECT_NONE}
+          onValueChange={(value) =>
+            setPossessionStatus(value === SELECT_NONE ? "" : value)
+          }
+        >
+          <SelectTrigger
+            aria-label="Possession status"
+            className={inputClassName}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={SELECT_NONE}>Not specified</SelectItem>
+            {Object.entries(POSSESSION_STATUS_LABELS).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+              {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <input
+          type="hidden"
           name="possession_status"
           value={possessionStatus}
-          onChange={(event) => setPossessionStatus(event.target.value)}
-        >
-          <option value="">Not specified</option>
-          {Object.entries(POSSESSION_STATUS_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+        />
       </label>
       {possessionStatus === "under_construction" && (
         <label className={labelClassName}>

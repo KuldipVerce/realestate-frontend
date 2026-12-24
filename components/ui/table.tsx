@@ -12,7 +12,12 @@ export function Table({
 }
 
 export function TableHeader(props: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className="[&_tr]:border-b [&_tr]:border-[#e8ece8]" {...props} />;
+  return (
+    <thead
+      className="[&_tr]:border-b [&_tr]:border-border [&_tr]:bg-[#F2EDE4]"
+      {...props}
+    />
+  );
 }
 
 export function TableBody(props: HTMLAttributes<HTMLTableSectionElement>) {
@@ -30,7 +35,7 @@ export function TableRow({
 }: HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr
-      className={`border-b border-[#edf0ed] transition-colors hover:bg-[#f7faf7] ${className}`}
+      className={`border-b border-border/70 transition-colors hover:bg-[#FAF8F4] ${className}`}
       {...props}
     />
   );
@@ -42,7 +47,7 @@ export function TableHead({
 }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={`h-11 px-4 text-left align-middle text-xs font-semibold text-[#68736d] [&:has([role=checkbox])]:pr-0 ${className}`}
+      className={`h-11 px-4 text-left align-middle text-xs font-semibold text-muted-foreground [&:has([role=checkbox])]:pr-0 ${className}`}
       {...props}
     />
   );
@@ -54,7 +59,7 @@ export function TableCell({
 }: TdHTMLAttributes<HTMLTableCellElement>) {
   return (
     <td
-      className={`px-4 py-3 align-middle text-sm text-[#2c3933] [&:has([role=checkbox])]:pr-0 ${className}`}
+      className={`px-4 py-3 align-middle text-sm text-foreground [&:has([role=checkbox])]:pr-0 ${className}`}
       {...props}
     />
   );

@@ -4,7 +4,7 @@ import SiteHeader from "@/components/site-header";
 import SavedPropertiesPage from "@/components/saved-properties-page";
 
 export const metadata: Metadata = {
-  title: "Saved Properties | Nestory",
+  title: "Saved Properties | Nviraa",
   description: "Return to the properties you saved.",
 };
 

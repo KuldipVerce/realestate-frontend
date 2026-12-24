@@ -3,6 +3,11 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Images, X } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type PropertyGalleryProps = {
   images: string[];
@@ -197,13 +202,22 @@ export default function PropertyGallery({
         )}
       </section>
 
-      {lightboxIndex !== null && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${propertyTitle} photo gallery`}
-          className="fixed inset-0 z-[100] flex flex-col bg-black/95 text-white"
-        >
+      <Dialog
+        open={lightboxIndex !== null}
+        onOpenChange={(open) => {
+          if (!open) setLightboxIndex(null);
+        }}
+      >
+        {lightboxIndex !== null && (
+          <DialogContent
+            aria-describedby={undefined}
+            className="!fixed !inset-0 !left-0 !top-0 !z-[71] !h-full !max-h-none !w-full !max-w-none !translate-x-0 !translate-y-0 !overflow-hidden !rounded-none !border-0 !bg-[#0a1a13]/95 !p-0 !text-white !shadow-none"
+            overlayClassName="!z-[70] !bg-[#0a1a13]/95 !backdrop-blur-sm"
+          >
+          <div className="flex h-full flex-col">
+          <DialogTitle className="sr-only">
+            {propertyTitle} photo gallery
+          </DialogTitle>
           <div className="flex h-14 shrink-0 items-center justify-between px-4 sm:px-7">
             <p className="truncate pr-4 text-sm font-medium">
               {propertyTitle}
@@ -263,7 +277,7 @@ export default function PropertyGallery({
           </div>
 
           {photos.length > 1 && (
-            <div className="flex shrink-0 justify-center gap-2 overflow-x-auto px-4 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex shrink-0 justify-start gap-2 overflow-x-auto px-4 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-center">
               {photos.map((photo, index) => (
                 <button
                   key={`${photo}-${index}`}
@@ -289,8 +303,10 @@ export default function PropertyGallery({
               ))}
             </div>
           )}
-        </div>
-      )}
+          </div>
+          </DialogContent>
+        )}
+      </Dialog>
     </>
   );
 }

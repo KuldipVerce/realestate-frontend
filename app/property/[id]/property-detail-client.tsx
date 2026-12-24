@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BedDouble, MapPin, Ruler } from "lucide-react";
+import { RevealSection } from "@/components/motion/primitives";
 import {
   getPropertyById,
   type PropertyListing,
@@ -207,7 +208,7 @@ export default function PropertyDetailClient({
 
   if (!listing) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f7f8f6] px-5">
+      <main className="flex min-h-screen items-center justify-center bg-background px-5">
         <section className="max-w-md rounded-2xl border border-[#e7ebe8] bg-white p-8 text-center">
           <h1 className="text-2xl font-semibold text-[#1d2925]">
             {isLoading ? "Loading property..." : "Property not found"}
@@ -232,17 +233,15 @@ export default function PropertyDetailClient({
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f8f6] pb-16">
-      <div className="border-b border-[#e7ebe8] bg-white">
-        <SiteHeader />
-      </div>
+    <main className="min-h-screen bg-background pb-24 text-foreground lg:pb-16">
+      <SiteHeader />
 
       <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
         {(listing.listingStatus !== "active" ||
           listing.moderationStatus !== "approved") && (
           <div
             role="status"
-            className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900"
+            className="mt-6 rounded-xl border border-gold/40 bg-gold-soft px-4 py-3 text-sm leading-6 text-forest-deep"
           >
             This listing is not publicly visible. Only its owner and admins can
             view it.
@@ -269,11 +268,11 @@ export default function PropertyDetailClient({
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-semibold tracking-[-1px] text-[#1d2925] sm:text-[34px]">
+          <h1 className="font-display text-2xl font-semibold tracking-[-1px] text-foreground sm:text-[34px]">
             {listing.title}
           </h1>
-          <p className="mt-2 flex items-center gap-1.5 text-sm text-[#78827d]">
-            <MapPin size={16} className="text-[#688573]" />
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <MapPin size={16} className="text-primary/70" />
             {listing.location}, {listing.city}
           </p>
           <div className="mt-4">
@@ -291,79 +290,79 @@ export default function PropertyDetailClient({
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.8fr)]">
           <div className="space-y-7">
-            <section className="rounded-2xl border border-[#e7ebe8] bg-white p-5 sm:p-7">
+            <RevealSection className="rounded-2xl border border-border/75 bg-card p-5 shadow-sm sm:p-7">
               <div className="flex flex-wrap items-start justify-between gap-5">
                 <div>
-                  <p className="text-3xl font-bold tracking-[-1px] text-[#1d2925]">
+                  <p className="tabular-nums text-3xl font-bold tracking-[-1px] text-foreground">
                     {listing.price}
                   </p>
                   {priceCaption && (
-                    <p className="mt-1.5 text-sm text-[#78827d]">
+                    <p className="mt-1.5 text-sm text-muted-foreground">
                       {priceCaption}
                     </p>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {listing.bedrooms > 0 && (
-                    <span className="inline-flex items-center gap-2 rounded-xl bg-[#f1f5f1] px-3.5 py-2.5 text-sm font-semibold text-[#436b56]">
+                    <span className="inline-flex items-center gap-2 rounded-xl bg-primary/10 px-3.5 py-2.5 text-sm font-semibold text-primary">
                       <BedDouble size={17} />
                       {listing.bedrooms} BHK
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-2 rounded-xl bg-[#f1f5f1] px-3.5 py-2.5 text-sm font-semibold text-[#436b56]">
+                  <span className="inline-flex items-center gap-2 rounded-xl bg-primary/10 px-3.5 py-2.5 text-sm font-semibold text-primary">
                     <Ruler size={17} />
                     {formatArea(listing.area, listing.areaUnit)}
                   </span>
                 </div>
               </div>
-              <div className="my-6 border-t border-[#edf0ed]" />
-              <h2 className="text-xl font-semibold tracking-[-0.5px] text-[#1d2925]">
+              <div className="my-6 border-t border-border/70" />
+              <h2 className="font-display text-xl font-semibold tracking-[-0.5px] text-foreground">
                 Property Specifications
               </h2>
               <dl className="mt-4 grid gap-3 sm:grid-cols-2">
                 {specifications.map(({ label, value }) => (
                   <div
                     key={label}
-                    className="rounded-xl bg-[#f7f9f7] px-4 py-3"
+                    className="rounded-xl bg-background px-4 py-3"
                   >
-                    <dt className="text-[11px] font-medium text-[#78827d]">
+                    <dt className="text-[11px] font-medium text-muted-foreground">
                       {label}
                     </dt>
-                    <dd className="mt-1 text-sm font-semibold text-[#2c3933]">
+                    <dd className="mt-1 text-sm font-semibold tabular-nums text-foreground">
                       {value}
                     </dd>
                   </div>
                 ))}
               </dl>
-              <div className="my-6 border-t border-[#edf0ed]" />
-              <h2 className="text-xl font-semibold tracking-[-0.5px] text-[#1d2925]">
+              <div className="my-6 border-t border-border/70" />
+              <h2 className="font-display text-xl font-semibold tracking-[-0.5px] text-foreground">
                 About this property
               </h2>
-              <p className="mt-3 text-sm leading-7 text-[#68736d]">
+              <p className="mt-3 text-sm leading-7 text-muted-foreground">
                 {listing.description}
               </p>
-            </section>
+            </RevealSection>
 
             {listing.amenities.length > 0 && (
-              <section className="rounded-2xl border border-[#e7ebe8] bg-white p-5 sm:p-7">
-                <h2 className="text-xl font-semibold tracking-[-0.5px] text-[#1d2925]">
+              <RevealSection className="rounded-2xl border border-border/75 bg-card p-5 sm:p-7">
+                <h2 className="font-display text-xl font-semibold tracking-[-0.5px] text-foreground">
                   Amenities
                 </h2>
                 <ul className="mt-5 flex flex-wrap gap-2.5">
                   {listing.amenities.map((amenity, index) => (
                     <li
                       key={`${amenity}-${index}`}
-                      className="rounded-full border border-[#dce8dd] bg-[#f1f6f1] px-3.5 py-2 text-sm font-medium text-[#436b56]"
+                      className="rounded-full border border-primary/15 bg-primary/5 px-3.5 py-2 text-sm font-medium text-primary"
                     >
                       {amenity}
                     </li>
                   ))}
                 </ul>
-              </section>
+              </RevealSection>
             )}
           </div>
 
-          <aside className="lg:sticky lg:top-6 lg:self-start">
+          <aside className="lg:sticky lg:top-24 lg:self-start">
             {listing.listingStatus === "active" &&
             listing.moderationStatus === "approved" ? (
               <ContactOwnerForm
@@ -378,6 +377,32 @@ export default function PropertyDetailClient({
           </aside>
         </div>
       </div>
+      {listing.listingStatus === "active" &&
+        listing.moderationStatus === "approved" && (
+          <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-4 border-t border-border bg-background/95 px-4 py-3 shadow-luxury backdrop-blur-md lg:hidden">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold tabular-nums text-foreground">
+                {listing.price}
+              </p>
+              {priceCaption && (
+                <p className="text-[10px] text-muted-foreground">
+                  {priceCaption}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                document
+                  .getElementById("property-inquiry")
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
+              }
+              className="h-11 shrink-0 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
+            >
+              Enquire / Visit
+            </button>
+          </div>
+        )}
       <SimilarProperties listing={listing} />
     </main>
   );

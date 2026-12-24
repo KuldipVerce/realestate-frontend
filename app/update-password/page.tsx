@@ -3,8 +3,8 @@ import SiteHeader from "@/components/site-header";
 import UpdatePasswordForm from "./update-password-form";
 
 export const metadata: Metadata = {
-  title: "Reset password | Nestory",
-  description: "Choose a new password for your Nestory account.",
+  title: "Reset password | Nviraa",
+  description: "Choose a new password for your Nviraa account.",
 };
 
 export default function UpdatePasswordPage() {

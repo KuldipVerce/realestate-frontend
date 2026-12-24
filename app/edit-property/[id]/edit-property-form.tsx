@@ -162,12 +162,12 @@ export default function EditPropertyForm({
   }
 
   const inputClassName =
-    "mt-1.5 h-11 w-full rounded-lg border border-[#dfe5e0] bg-white px-3 text-sm text-[#1d2925] outline-none transition placeholder:text-[#a3aaa5] focus:border-[#668b72] focus:ring-2 focus:ring-[#668b72]/15";
-  const labelClassName = "block text-xs font-semibold text-[#46544c]";
+    "mt-1.5 h-11 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20";
+  const labelClassName = "block text-xs font-semibold text-foreground";
 
   if (isLoading) {
     return (
-      <p className="rounded-2xl border border-[#e7ebe8] bg-white px-6 py-14 text-center text-sm text-[#78827d]">
+      <p className="rounded-2xl border border-border/75 bg-card px-6 py-14 text-center text-sm text-muted-foreground">
         Loading property...
       </p>
     );
@@ -175,8 +175,8 @@ export default function EditPropertyForm({
 
   if (!property) {
     return (
-      <div className="rounded-2xl border border-[#e7ebe8] bg-white p-6">
-        <p className="text-sm font-semibold text-[#2c3933]">
+      <div className="rounded-2xl border border-border/75 bg-card p-6">
+        <p className="text-sm font-semibold text-foreground">
           Property not found or you don&apos;t have permission to edit it.
         </p>
         {errorMessage && (
@@ -186,7 +186,7 @@ export default function EditPropertyForm({
         )}
         <Link
           href="/my-properties"
-          className="mt-4 inline-flex text-sm font-semibold text-[#315d4c] hover:text-[#193d32]"
+          className="mt-4 inline-flex text-sm font-semibold text-primary hover:text-primary-hover"
         >
           Back to My Properties
         </Link>
@@ -197,7 +197,7 @@ export default function EditPropertyForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-[#e7ebe8] bg-white p-5 shadow-[0_8px_24px_rgba(25,48,37,0.04)] sm:p-8"
+      className="rounded-2xl border border-border/75 bg-card p-5 shadow-luxury sm:p-8"
     >
       <div className="grid gap-5 sm:grid-cols-2">
         <label className={`${labelClassName} sm:col-span-2`}>

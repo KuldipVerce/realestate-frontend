@@ -39,7 +39,13 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -472,8 +478,8 @@ export default function PropertiesModeration({
               type="button"
               key={kpi.label}
               onClick={() => setKpiFilter(kpi.filter)}
-              className={`rounded-2xl border bg-white p-4 text-left shadow-[0_8px_24px_rgba(25,48,37,0.03)] transition hover:border-[#9db9a2] ${
-                active ? "border-[#668b72] ring-2 ring-[#668b72]/15" : "border-[#e7ebe8]"
+              className={`rounded-2xl border bg-card p-4 text-left shadow-sm transition hover:border-gold/50 ${
+                active ? "border-primary ring-2 ring-primary/15" : "border-border/75"
               }`}
             >
               <span className="text-xs font-medium text-[#78827d]">
@@ -487,95 +493,129 @@ export default function PropertiesModeration({
         })}
       </div>
 
-      <div className="rounded-2xl border border-[#e7ebe8] bg-white shadow-[0_8px_24px_rgba(25,48,37,0.03)]">
-        <div className="grid gap-3 border-b border-[#edf0ed] p-4 sm:grid-cols-2 xl:grid-cols-5">
-          <label className="relative sm:col-span-2 xl:col-span-1">
-            <Search
-              size={16}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#98a29b]"
-            />
-            <Input
-              value={globalSearch}
-              onChange={(event) => setGlobalSearch(event.target.value)}
-              placeholder="Search title, city, location..."
-              aria-label="Search properties"
-              className="pl-9"
-            />
-          </label>
-          <Select
-            aria-label="Filter by moderation status"
-            value={moderationFilter}
-            onChange={(event) => {
-              setModerationFilter(
-                event.target.value as FilterValue<ModerationStatus>,
-              );
-              setVerifiedOnly(false);
-              setExcludeDrafts(false);
-            }}
-          >
-            <option value="all">All moderation statuses</option>
-            {moderationFilterOptions
-              .filter(
-                (status): status is ModerationStatus => status !== "all",
-              )
-              .map((status) => (
-              <option key={status} value={status}>
-                {MODERATION_STATUS_LABELS[status]}
-              </option>
-              ))}
-          </Select>
-          <Select
-            aria-label="Filter by listing status"
-            value={listingFilter}
-            onChange={(event) => {
-              setListingFilter(event.target.value as FilterValue<ListingStatus>);
-              setVerifiedOnly(false);
-              setExcludeDrafts(false);
-            }}
-          >
-            <option value="all">All listing statuses</option>
-            {listingFilterOptions
-              .filter((status): status is ListingStatus => status !== "all")
-              .map((status) => (
-              <option key={status} value={status}>
-                {LISTING_STATUS_LABELS[status]}
-              </option>
-              ))}
-          </Select>
-          <Select
-            aria-label="Filter by transaction"
-            value={transactionFilter}
-            onChange={(event) => {
-              setTransactionFilter(event.target.value as FilterValue<"Buy" | "Rent">);
-              setVerifiedOnly(false);
-            }}
-          >
-            <option value="all">Buy and Rent</option>
-            <option value="Buy">Buy</option>
-            <option value="Rent">Rent</option>
-          </Select>
-          <Select
-            aria-label="Filter by property category"
-            value={categoryFilter}
-            onChange={(event) => {
-              setCategoryFilter(
-                event.target.value as FilterValue<PropertyCategory>,
-              );
-              setVerifiedOnly(false);
-            }}
-          >
-            <option value="all">All categories</option>
-            <option value="residential">
-              {PROPERTY_CATEGORY_LABELS.residential}
-            </option>
-            <option value="commercial">
-              {PROPERTY_CATEGORY_LABELS.commercial}
-            </option>
-          </Select>
+      <div className="rounded-2xl border border-border/75 bg-card shadow-sm">
+        <div className="space-y-3 border-b border-border/70 p-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label className="relative flex w-full min-w-[240px] max-w-md flex-1">
+              <Search
+                size={16}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#98a29b]"
+              />
+              <Input
+                value={globalSearch}
+                onChange={(event) => setGlobalSearch(event.target.value)}
+                placeholder="Search title, city, location..."
+                aria-label="Search properties"
+                className="pl-9"
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 border-t border-border/60 pt-3">
+            <Select
+              value={moderationFilter}
+              onValueChange={(value) => {
+                setModerationFilter(
+                  value as FilterValue<ModerationStatus>,
+                );
+                setVerifiedOnly(false);
+                setExcludeDrafts(false);
+              }}
+            >
+              <SelectTrigger
+                aria-label="Filter by moderation status"
+                className="w-full shrink-0 sm:w-[200px]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All moderation statuses</SelectItem>
+                {moderationFilterOptions
+                  .filter(
+                    (status): status is ModerationStatus => status !== "all",
+                  )
+                  .map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {MODERATION_STATUS_LABELS[status]}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={listingFilter}
+              onValueChange={(value) => {
+                setListingFilter(value as FilterValue<ListingStatus>);
+                setVerifiedOnly(false);
+                setExcludeDrafts(false);
+              }}
+            >
+              <SelectTrigger
+                aria-label="Filter by listing status"
+                className="w-full shrink-0 sm:w-[180px]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All listing statuses</SelectItem>
+                {listingFilterOptions
+                  .filter((status): status is ListingStatus => status !== "all")
+                  .map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {LISTING_STATUS_LABELS[status]}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={transactionFilter}
+              onValueChange={(value) => {
+                setTransactionFilter(
+                  value as FilterValue<"Buy" | "Rent">,
+                );
+                setVerifiedOnly(false);
+              }}
+            >
+              <SelectTrigger
+                aria-label="Filter by transaction"
+                className="w-full shrink-0 sm:w-[150px]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Buy and Rent</SelectItem>
+                <SelectItem value="Buy">Buy</SelectItem>
+                <SelectItem value="Rent">Rent</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
+              value={categoryFilter}
+              onValueChange={(value) => {
+                setCategoryFilter(
+                  value as FilterValue<PropertyCategory>,
+                );
+                setVerifiedOnly(false);
+              }}
+            >
+              <SelectTrigger
+                aria-label="Filter by property category"
+                className="w-full shrink-0 sm:w-[180px]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All categories</SelectItem>
+                <SelectItem value="residential">
+                  {PROPERTY_CATEGORY_LABELS.residential}
+                </SelectItem>
+                <SelectItem value="commercial">
+                  {PROPERTY_CATEGORY_LABELS.commercial}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
-          <Table>
+          <Table className="min-w-[1100px]">
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>
@@ -641,16 +681,19 @@ export default function PropertiesModeration({
           <label className="flex items-center gap-2 text-xs text-[#68736d]">
             Rows per page
             <Select
-              aria-label="Rows per page"
-              value={table.getState().pagination.pageSize}
-              onChange={(event) => table.setPageSize(Number(event.target.value))}
-              className="h-9"
+              value={String(table.getState().pagination.pageSize)}
+              onValueChange={(value) => table.setPageSize(Number(value))}
             >
+              <SelectTrigger aria-label="Rows per page" className="h-9 w-[76px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
               {[10, 25, 50].map((size) => (
-                <option key={size} value={size}>
+                <SelectItem key={size} value={String(size)}>
                   {size}
-                </option>
+                </SelectItem>
               ))}
+              </SelectContent>
             </Select>
           </label>
           <div className="flex items-center gap-2 text-xs text-[#68736d]">
