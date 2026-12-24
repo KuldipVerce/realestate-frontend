@@ -75,7 +75,9 @@ function getOptionalNumber(
 
   const number = Number(value);
   if (!Number.isFinite(number) || number < min) {
-    return `${label} must be ${min > 0 ? "greater than 0" : "0 or greater"}.`;
+    const requirement =
+      min === 0 ? "0 or greater" : `at least ${min}`;
+    return `${label} must be ${requirement}.`;
   }
   return number;
 }
@@ -165,7 +167,7 @@ export function getPropertyFormDetails(
     ["built_up_area", "Built-up area", 0.01],
     ["plot_area", "Plot area", 0.01],
     ["area", "Other area", 0.01],
-    ["floor_number", "Floor number"],
+    ["floor_number", "Floor number", -3],
     ["total_floors", "Total floors", 1],
     ["covered_parking", "Covered parking"],
     ["open_parking", "Open parking"],
@@ -182,11 +184,12 @@ export function getPropertyFormDetails(
   }
 
   for (const [name, label, max] of [
-    ["balconies", "Balconies", 100],
-    ["floor_number", "Floor number", 200],
-    ["total_floors", "Total floors", 200],
-    ["covered_parking", "Covered parking", 100],
-    ["open_parking", "Open parking", 100],
+    ["bathrooms", "Bathrooms", 30],
+    ["balconies", "Balconies", 20],
+    ["floor_number", "Floor number", 150],
+    ["total_floors", "Total floors", 150],
+    ["covered_parking", "Covered parking", 50],
+    ["open_parking", "Open parking", 50],
   ] as const) {
     const value = numbers.get(name);
     if (value !== null && value !== undefined) {
@@ -284,7 +287,7 @@ export function getPropertyFormDetails(
   if (ownershipTypeValue && !ownershipType) {
     return { error: "Select a valid ownership type." };
   }
-  if (postedByValue && !postedBy) {
+  if (!postedBy) {
     return { error: "Select who posted this property." };
   }
 
