@@ -1,18 +1,14 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-	ArrowRight,
 	Home,
-	MapPin,
 	RotateCcw,
 	Search,
 	Wallet,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import PropertyBadges from "@/components/property-badges";
+import PropertyCard from "@/components/property-card";
 import SiteHeader from "@/components/site-header";
 import {
 	FACING_LABELS,
@@ -21,8 +17,6 @@ import {
 	POSSESSION_STATUS_LABELS,
 	PROPERTY_CATEGORY_LABELS,
 	PROPERTY_TYPE_LABELS,
-	formatArea,
-	formatPricePerSqft,
 } from "@/lib/property-meta";
 import {
 	getPublicProperties,
@@ -862,81 +856,13 @@ export default function PropertyBrowse() {
 					<ListingSkeletons />
 				) : loadError ? null : properties.length > 0 ? (
 					<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-						{properties.map((listing, index) => {
-							const coverPhoto = listing.gallery[0] || listing.image;
-							const priceCaption =
-								listing.transaction === "Rent"
-									? "Monthly rent"
-									: formatPricePerSqft(listing);
-							return (
-								<article
-									key={listing.id}
-									className="group overflow-hidden rounded-[18px] border border-[#e9edea] bg-white shadow-[0_2px_8px_rgba(25,48,37,0.025)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_14px_36px_rgba(25,48,37,0.1)]"
-								>
-									<div className="relative aspect-[16/10] overflow-hidden bg-[#e8ede8]">
-										<Image
-											src={coverPhoto}
-											alt={listing.imageAlt}
-											fill
-											unoptimized={!coverPhoto.startsWith("https://images.unsplash.com/")}
-											loading={index === 0 ? "eager" : "lazy"}
-											sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-											className="object-cover transition duration-500 group-hover:scale-[1.035]"
-										/>
-										<span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-[10px] font-bold text-[#315d4c] shadow-sm">
-											{listing.tag}
-										</span>
-										<span className="absolute right-4 top-4 rounded-full bg-[#1d2925]/75 px-3 py-1.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-											For {listing.transaction}
-										</span>
-									</div>
-									<div className="p-5">
-										<div className="flex items-start justify-between gap-3">
-											<div>
-												<p className="text-[21px] font-bold tracking-[-0.7px] text-[#1d2925]">
-													{listing.price}
-												</p>
-												{priceCaption && (
-													<p className="mt-1 text-[12px] text-[#818a85]">
-														{priceCaption}
-													</p>
-												)}
-											</div>
-											{listing.bedrooms > 0 && (
-												<span className="rounded-lg bg-[#f1f5f1] px-2.5 py-1.5 text-[11px] font-semibold text-[#436b56]">
-													{listing.bedrooms} BHK
-												</span>
-											)}
-										</div>
-										<h3 className="mt-4 truncate text-[14px] font-semibold text-[#2c3933]">
-											{listing.title}
-										</h3>
-										<p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-[#818a85]">
-											<MapPin size={13} className="shrink-0 text-[#779080]" />
-											<span className="truncate">
-												{listing.location}, {listing.city}
-											</span>
-										</p>
-										<div className="mt-3">
-											<PropertyBadges property={listing} />
-										</div>
-										<div className="my-4 border-t border-[#edf0ed]" />
-										<div className="flex items-center justify-between">
-											<span className="text-[12px] font-medium text-[#68736d]">
-												{formatArea(listing.area, listing.areaUnit)}
-											</span>
-											<Link
-												href={`/property/${listing.id}`}
-												className="inline-flex items-center gap-1.5 rounded-lg border border-[#dce6de] px-3.5 py-2 text-[12px] font-semibold text-[#315d4c] transition hover:border-[#315d4c] hover:bg-[#f4f8f5]"
-											>
-												View Details
-												<ArrowRight size={14} />
-											</Link>
-										</div>
-									</div>
-								</article>
-							);
-						})}
+						{properties.map((listing, index) => (
+							<PropertyCard
+								key={listing.id}
+								listing={listing}
+								loading={index === 0 ? "eager" : "lazy"}
+							/>
+						))}
 					</div>
 				) : (
 					<div className="rounded-2xl border border-dashed border-[#d9e1db] bg-white px-6 py-14 text-center">

@@ -1,4 +1,8 @@
 import { getLeadStatusLabel, type Lead } from "@/lib/leads";
+import {
+  LEAD_TYPE_LABELS,
+  PREFERRED_VISIT_SLOT_LABELS,
+} from "@/lib/property-meta";
 
 export type LeadExportScope = "filtered" | "all";
 export type LeadExportFormat = "xlsx" | "csv";
@@ -7,6 +11,9 @@ const exportHeaders = [
   "Entry #",
   "Created At",
   "Status",
+  "Lead Type",
+  "Preferred Visit Date",
+  "Preferred Visit Slot",
   "Full Name",
   "Phone",
   "Email",
@@ -27,6 +34,11 @@ function getExportValues(
     lead.entry_no,
     lead.created_at,
     getLeadStatusLabel(lead.status),
+    LEAD_TYPE_LABELS[lead.lead_type],
+    lead.preferred_visit_date ?? "",
+    lead.preferred_visit_slot
+      ? PREFERRED_VISIT_SLOT_LABELS[lead.preferred_visit_slot]
+      : "",
     lead.full_name,
     lead.phone,
     lead.email,
@@ -77,7 +89,7 @@ async function createExcel(leads: Lead[]): Promise<Blob> {
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet("Leads");
-  const widths = [12, 25, 16, 24, 21, 30, 36, 38, 60, 45, 25];
+  const widths = [12, 25, 16, 16, 22, 30, 24, 21, 30, 36, 38, 60, 45, 25];
 
   worksheet.addRow([...exportHeaders]);
   worksheet.getRow(1).font = {
@@ -99,9 +111,9 @@ async function createExcel(leads: Lead[]): Promise<Blob> {
   for (const [index, width] of widths.entries()) {
     worksheet.getColumn(index + 1).width = width;
   }
-  worksheet.getColumn(5).numFmt = "@";
-  worksheet.getColumn(9).alignment = { vertical: "top", wrapText: true };
-  worksheet.getColumn(10).alignment = { vertical: "top", wrapText: true };
+  worksheet.getColumn(8).numFmt = "@";
+  worksheet.getColumn(12).alignment = { vertical: "top", wrapText: true };
+  worksheet.getColumn(13).alignment = { vertical: "top", wrapText: true };
 
   for (const lead of leads) {
     worksheet.addRow(getExportValues(lead));

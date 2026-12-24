@@ -1,6 +1,30 @@
 export type PropertyTransaction = "Buy" | "Rent";
 export type ListingStatus = "draft" | "active" | "paused" | "sold" | "rented";
 export type ModerationStatus = "pending" | "approved" | "rejected";
+export const LEAD_TYPES = ["inquiry", "site_visit"] as const;
+export type LeadType = (typeof LEAD_TYPES)[number];
+export const PREFERRED_VISIT_SLOTS = [
+  "morning",
+  "afternoon",
+  "evening",
+] as const;
+export type PreferredVisitSlot = (typeof PREFERRED_VISIT_SLOTS)[number];
+export const PROPERTY_REPORT_REASONS = [
+  "incorrect_information",
+  "duplicate_listing",
+  "unavailable_property",
+  "suspicious_or_fraudulent",
+  "inappropriate_content",
+  "other",
+] as const;
+export type PropertyReportReason = (typeof PROPERTY_REPORT_REASONS)[number];
+export const PROPERTY_REPORT_STATUSES = [
+  "open",
+  "in_review",
+  "resolved",
+  "dismissed",
+] as const;
+export type PropertyReportStatus = (typeof PROPERTY_REPORT_STATUSES)[number];
 export const PROPERTY_CATEGORIES = ["residential", "commercial"] as const;
 export type PropertyCategory = (typeof PROPERTY_CATEGORIES)[number];
 export const RESIDENTIAL_PROPERTY_TYPES = [
