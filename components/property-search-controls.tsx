@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { motion } from "motion/react";
 import {
 	ArrowRight,
@@ -26,7 +25,13 @@ import {
 	SheetTitle,
 	SheetTrigger,
 } from "@/components/ui/sheet";
-import { Select } from "@/components/ui/select";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import {
 	FACING_LABELS,
@@ -146,6 +151,9 @@ const SEARCH_PLACEHOLDERS = [
 ];
 const PILL_CLASS =
 	"inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const SELECT_ALL_CITIES = "__all_cities__";
+const SELECT_ANY_FURNISHING = "__any_furnishing__";
+const SELECT_ANY_FACING = "__any_facing__";
 
 function isLandOnly(types: PropertyType[]): boolean {
 	return types.length > 0 && types.every((type) => LAND_TYPES.has(type));
@@ -634,15 +642,6 @@ export default function PropertySearchControls({
 								onChange={changeTransaction}
 							/>
 						)}
-						<Link
-							href="/post-property"
-							className="inline-flex items-center gap-2 text-sm font-semibold text-primary transition hover:text-primary-hover"
-						>
-							Post Property
-							<span className="rounded-full bg-gold-soft px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-forest-deep">
-								Free
-							</span>
-						</Link>
 					</div>
 			</div>
 
@@ -1035,21 +1034,25 @@ export default function PropertySearchControls({
 							<label className="block text-sm font-semibold text-foreground">
 								City
 								<Select
-									value={moreDraft.city}
-									onChange={(event) =>
+									value={moreDraft.city || SELECT_ALL_CITIES}
+									onValueChange={(value) =>
 										setMoreDraft((current) => ({
 											...current,
-											city: event.target.value,
+											city: value === SELECT_ALL_CITIES ? "" : value,
 										}))
 									}
-									className="mt-2 w-full"
 								>
-									<option value="">All cities</option>
-									{cities.map((city) => (
-										<option key={city} value={city}>
+									<SelectTrigger aria-label="Filter by city" className="mt-2 w-full">
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value={SELECT_ALL_CITIES}>All cities</SelectItem>
+										{cities.map((city) => (
+											<SelectItem key={city} value={city}>
 											{city}
-										</option>
-									))}
+											</SelectItem>
+										))}
+									</SelectContent>
 								</Select>
 							</label>
 							<div>
@@ -1090,41 +1093,55 @@ export default function PropertySearchControls({
 							<label className="block text-sm font-semibold text-foreground">
 								Furnishing
 								<Select
-									value={moreDraft.furnishing}
-									onChange={(event) =>
+									value={moreDraft.furnishing || SELECT_ANY_FURNISHING}
+									onValueChange={(value) =>
 										setMoreDraft((current) => ({
 											...current,
-											furnishing: event.target.value,
+											furnishing:
+												value === SELECT_ANY_FURNISHING ? "" : value,
 										}))
 									}
-									className="mt-2 w-full"
 								>
-									<option value="">Any furnishing</option>
-									{FURNISHING_OPTIONS.map((value) => (
-										<option key={value} value={value}>
+									<SelectTrigger
+										aria-label="Filter by furnishing"
+										className="mt-2 w-full"
+									>
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value={SELECT_ANY_FURNISHING}>
+											Any furnishing
+										</SelectItem>
+										{FURNISHING_OPTIONS.map((value) => (
+											<SelectItem key={value} value={value}>
 											{FURNISHING_LABELS[value]}
-										</option>
-									))}
+											</SelectItem>
+										))}
+									</SelectContent>
 								</Select>
 							</label>
 							<label className="block text-sm font-semibold text-foreground">
 								Facing
 								<Select
-									value={moreDraft.facing}
-									onChange={(event) =>
+									value={moreDraft.facing || SELECT_ANY_FACING}
+									onValueChange={(value) =>
 										setMoreDraft((current) => ({
 											...current,
-											facing: event.target.value,
+											facing: value === SELECT_ANY_FACING ? "" : value,
 										}))
 									}
-									className="mt-2 w-full"
 								>
-									<option value="">Any facing</option>
-									{PROPERTY_FACINGS.map((value) => (
-										<option key={value} value={value}>
+									<SelectTrigger aria-label="Filter by facing" className="mt-2 w-full">
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value={SELECT_ANY_FACING}>Any facing</SelectItem>
+										{PROPERTY_FACINGS.map((value) => (
+											<SelectItem key={value} value={value}>
 											{FACING_LABELS[value]}
-										</option>
-									))}
+											</SelectItem>
+										))}
+									</SelectContent>
 								</Select>
 							</label>
 							<label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-border px-4 text-sm font-medium text-foreground">

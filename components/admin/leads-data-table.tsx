@@ -23,6 +23,7 @@ import {
   Search,
   ShieldCheck,
   Trash2,
+  X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -64,7 +65,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   LEAD_TYPE_LABELS,
   PREFERRED_VISIT_SLOT_LABELS,
@@ -103,7 +110,14 @@ function leadStatusBadge(status: LeadStatus) {
         ? "destructive"
         : "outline";
 
-  return <Badge variant={variant}>{getLeadStatusLabel(status)}</Badge>;
+  return (
+    <Badge
+      variant={variant}
+      className="inline-flex shrink-0 whitespace-nowrap"
+    >
+      {getLeadStatusLabel(status)}
+    </Badge>
+  );
 }
 
 function getDateBound(date: string, endOfDay = false): number | null {
@@ -187,7 +201,10 @@ export default function LeadsDataTable({
         accessorKey: "lead_type",
         header: "Type",
         cell: ({ row }) => (
-          <Badge variant={row.original.lead_type === "site_visit" ? "secondary" : "outline"}>
+          <Badge
+            variant={row.original.lead_type === "site_visit" ? "secondary" : "outline"}
+            className="inline-flex shrink-0 whitespace-nowrap"
+          >
             {LEAD_TYPE_LABELS[row.original.lead_type]}
           </Badge>
         ),
@@ -540,183 +557,203 @@ export default function LeadsDataTable({
         ))}
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-[#e7ebe8] bg-white shadow-[0_8px_24px_rgba(25,48,37,0.035)]">
-        <div className="flex flex-col gap-3 border-b border-[#edf0ed] p-4 lg:flex-row lg:items-center lg:justify-between">
-          <label className="relative min-w-0 flex-1 lg:max-w-md">
-            <Search
-              size={17}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-[#89938d]"
-            />
-            <Input
-              value={globalFilter}
-              onChange={(event) => table.setGlobalFilter(event.target.value)}
-              placeholder="Search entry, name, phone, property, message..."
-              aria-label="Search leads"
-              className="pl-9 pr-3"
-            />
-          </label>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="sr-only" htmlFor="lead-status-filter">
-              Filter by status
-            </label>
-            <Select
-              id="lead-status-filter"
-              value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(event.target.value as StatusFilter)
-              }
-              className="text-xs font-medium"
-            >
-              <option value="all">All statuses</option>
-              <option value="unverified">Unverified</option>
-              <option value="verified">Verified</option>
-              <option value="false_lead">False / Fake</option>
-            </Select>
-
-            <label className="sr-only" htmlFor="lead-type-filter">
-              Filter by lead type
-            </label>
-            <Select
-              id="lead-type-filter"
-              value={typeFilter}
-              onChange={(event) =>
-                setTypeFilter(event.target.value as TypeFilter)
-              }
-              className="text-xs font-medium"
-            >
-              <option value="all">All lead types</option>
-              <option value="inquiry">Inquiry</option>
-              <option value="site_visit">Site visit</option>
-            </Select>
-
-            <label className="relative">
-              <span className="sr-only">From date</span>
-              <CalendarDays
-                size={14}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#89938d]"
+      <section className="overflow-hidden rounded-2xl border border-border/75 bg-card shadow-sm">
+        <div className="space-y-3 border-b border-border/70 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="relative flex w-full min-w-[240px] max-w-md flex-1">
+              <Search
+                size={17}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#89938d]"
               />
               <Input
-                type="date"
-                aria-label="From date"
-                value={dateFrom}
-                onChange={(event) => setDateFrom(event.target.value)}
-                className="w-[145px] pl-8 pr-2 text-xs"
+                value={globalFilter}
+                onChange={(event) => table.setGlobalFilter(event.target.value)}
+                placeholder="Search name, phone, email, property..."
+                aria-label="Search leads"
+                className="pl-9 pr-9"
               />
-            </label>
-            <label className="relative">
-              <span className="sr-only">To date</span>
-              <CalendarDays
-                size={14}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#89938d]"
-              />
-              <Input
-                type="date"
-                aria-label="To date"
-                value={dateTo}
-                onChange={(event) => setDateTo(event.target.value)}
-                className="w-[145px] pl-8 pr-2 text-xs"
-              />
-            </label>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+              {globalFilter && (
                 <button
                   type="button"
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#dfe5e0] bg-white px-3 text-xs font-semibold text-[#46544c] transition hover:bg-[#f7faf7]"
+                  onClick={() => table.setGlobalFilter("")}
+                  aria-label="Clear lead search"
+                  className="absolute right-2 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition hover:bg-secondary hover:text-foreground"
                 >
-                  Columns <ChevronDown size={14} />
+                  <X size={15} />
                 </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {table
-                  .getAllColumns()
-                  .filter((column) => column.getCanHide())
-                  .map((column) => (
-                    <DropdownMenuCheckboxItem
-                      key={column.id}
-                      checked={column.getIsVisible()}
-                      onCheckedChange={column.toggleVisibility}
-                    >
-                      {column.id === "entry_no"
-                        ? "Entry #"
-                        : column.id === "created_at"
-                          ? "Date"
-                          : column.id === "lead_type"
-                            ? "Type"
-                            : column.id === "preferred_visit_date"
-                              ? "Visit"
-                          : column.id === "full_name"
-                            ? "Name & Contact"
-                            : column.id === "property_title"
-                              ? "Property"
-                              : column.id === "status"
-                                ? "Status"
-                                : column.id}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+              )}
+            </label>
 
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setStatusFilter("all");
-                setTypeFilter("all");
-                setDateFrom("");
-                setDateTo("");
-                setGlobalFilter("");
-              }}
+            <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#dfe5e0] bg-white px-3 text-xs font-semibold text-[#46544c] transition hover:bg-[#f7faf7]"
+                  >
+                    Columns <ChevronDown size={14} />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {table
+                    .getAllColumns()
+                    .filter((column) => column.getCanHide())
+                    .map((column) => (
+                      <DropdownMenuCheckboxItem
+                        key={column.id}
+                        checked={column.getIsVisible()}
+                        onCheckedChange={column.toggleVisibility}
+                      >
+                        {column.id === "entry_no"
+                          ? "Entry #"
+                          : column.id === "created_at"
+                            ? "Date"
+                            : column.id === "lead_type"
+                              ? "Type"
+                              : column.id === "preferred_visit_date"
+                                ? "Visit"
+                                : column.id === "full_name"
+                                  ? "Name & Contact"
+                                  : column.id === "property_title"
+                                    ? "Property"
+                                    : column.id === "status"
+                                      ? "Status"
+                                      : column.id}
+                      </DropdownMenuCheckboxItem>
+                    ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setStatusFilter("all");
+                  setTypeFilter("all");
+                  setDateFrom("");
+                  setDateTo("");
+                  setGlobalFilter("");
+                }}
+              >
+                Reset Filters
+              </Button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={leads.length === 0 || isExporting}
+                  >
+                    <Download size={15} />
+                    Export ({filteredLeads.length}/{leads.length})
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-64">
+                  <DropdownMenuItem
+                    disabled={filteredLeads.length === 0 || isExporting}
+                    onSelect={() => void handleExport("filtered", "xlsx")}
+                  >
+                    {isExporting ? "Preparing export..." : "Export Filtered as Excel (.xlsx)"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={filteredLeads.length === 0 || isExporting}
+                    onSelect={() => void handleExport("filtered", "csv")}
+                  >
+                    Export Filtered as CSV (.csv)
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    disabled={leads.length === 0 || isExporting}
+                    onSelect={() => void handleExport("all", "xlsx")}
+                  >
+                    Export All as Excel (.xlsx)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={leads.length === 0 || isExporting}
+                    onSelect={() => void handleExport("all", "csv")}
+                  >
+                    Export All as CSV (.csv)
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 border-t border-border/60 pt-3">
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => setStatusFilter(value as StatusFilter)}
             >
-              Reset Filters
-            </Button>
+              <SelectTrigger
+                aria-label="Filter by status"
+                className="w-full shrink-0 text-xs font-medium sm:w-[150px]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                <SelectItem value="unverified">Unverified</SelectItem>
+                <SelectItem value="verified">Verified</SelectItem>
+                <SelectItem value="false_lead">False / Fake</SelectItem>
+              </SelectContent>
+            </Select>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={leads.length === 0 || isExporting}
-                >
-                  <Download size={15} />
-                  Export ({filteredLeads.length}/{leads.length})
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-64">
-                <DropdownMenuItem
-                  disabled={filteredLeads.length === 0 || isExporting}
-                  onSelect={() => void handleExport("filtered", "xlsx")}
-                >
-                  {isExporting ? "Preparing export..." : "Export Filtered as Excel (.xlsx)"}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={filteredLeads.length === 0 || isExporting}
-                  onSelect={() => void handleExport("filtered", "csv")}
-                >
-                  Export Filtered as CSV (.csv)
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  disabled={leads.length === 0 || isExporting}
-                  onSelect={() => void handleExport("all", "xlsx")}
-                >
-                  Export All as Excel (.xlsx)
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  disabled={leads.length === 0 || isExporting}
-                  onSelect={() => void handleExport("all", "csv")}
-                >
-                  Export All as CSV (.csv)
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Select
+              value={typeFilter}
+              onValueChange={(value) => setTypeFilter(value as TypeFilter)}
+            >
+              <SelectTrigger
+                aria-label="Filter by lead type"
+                className="w-full shrink-0 text-xs font-medium sm:w-[150px]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All lead types</SelectItem>
+                <SelectItem value="inquiry">Inquiry</SelectItem>
+                <SelectItem value="site_visit">Site visit</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="text-xs font-medium text-muted-foreground">From</span>
+              <label className="relative">
+                <CalendarDays
+                  size={14}
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#89938d]"
+                />
+                <Input
+                  type="date"
+                  aria-label="From date"
+                  value={dateFrom}
+                  onChange={(event) => setDateFrom(event.target.value)}
+                  className="w-[155px] shrink-0 pl-8 pr-2 text-xs"
+                />
+              </label>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="text-xs font-medium text-muted-foreground">To</span>
+              <label className="relative">
+                <CalendarDays
+                  size={14}
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#89938d]"
+                />
+                <Input
+                  type="date"
+                  aria-label="To date"
+                  value={dateTo}
+                  onChange={(event) => setDateTo(event.target.value)}
+                  className="w-[155px] shrink-0 pl-8 pr-2 text-xs"
+                />
+              </label>
+            </div>
           </div>
         </div>
 
-        <Table>
+        <Table className="min-w-[1000px]">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
@@ -803,15 +840,19 @@ export default function LeadsDataTable({
             <label className="flex items-center gap-2 text-xs text-[#68736d]">
               Rows per page
               <Select
-                value={table.getState().pagination.pageSize}
-                onChange={(event) => table.setPageSize(Number(event.target.value))}
-                className="h-8 px-2 text-xs"
+                value={String(table.getState().pagination.pageSize)}
+                onValueChange={(value) => table.setPageSize(Number(value))}
               >
+                <SelectTrigger aria-label="Rows per page" className="h-8 w-[72px] px-2 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
                 {pageSizeOptions.map((size) => (
-                  <option key={size} value={size}>
+                  <SelectItem key={size} value={String(size)}>
                     {size}
-                  </option>
+                  </SelectItem>
                 ))}
+                </SelectContent>
               </Select>
             </label>
             <div className="flex items-center gap-1">

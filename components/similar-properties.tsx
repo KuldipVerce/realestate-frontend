@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PropertyCard from "@/components/property-card";
+import { StaggerGrid, StaggerItem } from "@/components/motion/primitives";
 import {
   getSimilarPublicProperties,
 } from "@/lib/property-engagement";
@@ -86,11 +87,13 @@ export default function SimilarProperties({
           ))}
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <StaggerGrid className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {properties.map((property) => (
-            <PropertyCard key={property.id} listing={property} />
+            <StaggerItem key={property.id} className="h-full">
+              <PropertyCard listing={property} />
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGrid>
       )}
     </section>
   );

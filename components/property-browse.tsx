@@ -5,8 +5,15 @@ import { X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import PropertyCard from "@/components/property-card";
 import PropertySearchControls from "@/components/property-search-controls";
+import { StaggerGrid, StaggerItem } from "@/components/motion/primitives";
 import SiteHeader from "@/components/site-header";
-import { Select } from "@/components/ui/select";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 import {
 	FACING_LABELS,
 	FURNISHING_LABELS,
@@ -497,18 +504,21 @@ export default function PropertyBrowse() {
 					<label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
 						Sort by
 						<Select
-							aria-label="Sort properties"
 							value={filters.sort}
-							onChange={(event) =>
-								updateUrl({ sort: event.target.value })
+							onValueChange={(value) =>
+								updateUrl({ sort: value as PropertySort })
 							}
-							className="min-w-40"
 						>
-							{SORT_OPTIONS.map((option) => (
-								<option key={option.value} value={option.value}>
+							<SelectTrigger aria-label="Sort properties" className="min-w-40">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{SORT_OPTIONS.map((option) => (
+								<SelectItem key={option.value} value={option.value}>
 									{option.label}
-								</option>
-							))}
+								</SelectItem>
+								))}
+							</SelectContent>
 						</Select>
 					</label>
 				</div>
@@ -559,15 +569,16 @@ export default function PropertyBrowse() {
 				{isLoading ? (
 					<ListingSkeletons />
 				) : loadError ? null : properties.length > 0 ? (
-					<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+					<StaggerGrid className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
 						{properties.map((listing, index) => (
-							<PropertyCard
-								key={listing.id}
-								listing={listing}
-								loading={index === 0 ? "eager" : "lazy"}
-							/>
+							<StaggerItem key={listing.id} className="h-full">
+								<PropertyCard
+									listing={listing}
+									loading={index === 0 ? "eager" : "lazy"}
+								/>
+							</StaggerItem>
 						))}
-					</div>
+					</StaggerGrid>
 				) : (
 					<div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
 						<p className="font-display text-lg font-semibold text-foreground">

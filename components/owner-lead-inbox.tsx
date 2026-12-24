@@ -8,6 +8,13 @@ import { useAuth } from "@/components/auth-provider";
 import { getMyProperties, type PropertyListing } from "@/lib/properties";
 import { getMyPropertyLeads, type OwnerPropertyLead } from "@/lib/leads";
 import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import {
 	LEAD_TYPE_LABELS,
 	PREFERRED_VISIT_SLOT_LABELS,
 } from "@/lib/property-meta";
@@ -21,6 +28,8 @@ function getWhatsAppNumber(phone: string): string {
 function getTelephoneNumber(phone: string): string {
 	return phone.replace(/[^\d+]/g, "");
 }
+
+const ALL_PROPERTIES_VALUE = "__all_properties__";
 
 export default function OwnerLeadInbox() {
 	const { user } = useAuth();
@@ -105,23 +114,47 @@ export default function OwnerLeadInbox() {
 	return (
 		<section className="mx-auto max-w-[1320px] px-5 pb-20 pt-9 sm:px-8 sm:pt-12">
 			<div className="mb-6">
-				<p className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-[#688573]">
+				<p className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-primary/75">
 					Your inquiries
 				</p>
-				<h1 className="text-3xl font-semibold tracking-[-1.2px] text-[#1d2925] sm:text-[38px]">
+				<h1 className="font-display text-3xl font-semibold tracking-[-1.2px] text-foreground sm:text-[38px]">
 					My Leads
 				</h1>
-				<p className="mt-2 text-sm text-[#78827d]">
+				<p className="mt-2 text-sm text-muted-foreground">
 					Verified buyer and tenant inquiries for your properties.
 				</p>
 			</div>
 
-			<p className="mb-6 rounded-xl border border-[#d7e8dc] bg-[#f0f7f1] px-4 py-3 text-sm text-[#315d4c]">
+			<p className="mb-6 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary">
 				Only admin-verified inquiries appear here to protect you from spam.
 			</p>
 
-			<div className="mb-6 grid gap-3 rounded-2xl border border-[#e4eae5] bg-white p-4 sm:grid-cols-[1fr_220px_180px]">
-				<label className="flex h-11 items-center gap-2 rounded-lg border border-[#dce6de] px-3 text-[#78827d]">
+			<div className="mb-6 grid gap-3 sm:grid-cols-3">
+				{[
+					{ label: "Verified inquiries", value: leads.length },
+					{
+						label: "Site visit requests",
+						value: leads.filter((lead) => lead.lead_type === "site_visit").length,
+					},
+					{
+						label: "Properties with inquiries",
+						value: new Set(leads.map((lead) => lead.property_id)).size,
+					},
+				].map(({ label, value }) => (
+					<div
+						key={label}
+						className="rounded-2xl border border-border/75 bg-card p-4 shadow-sm"
+					>
+						<p className="text-xs font-medium text-muted-foreground">{label}</p>
+						<p className="mt-2 font-display text-2xl font-semibold tabular-nums text-foreground">
+							{isLoading ? "—" : value}
+						</p>
+					</div>
+				))}
+			</div>
+
+			<div className="mb-6 grid gap-3 rounded-2xl border border-border/75 bg-card p-4 shadow-sm sm:grid-cols-[1fr_220px_180px]">
+				<label className="flex h-11 items-center gap-2 rounded-lg border border-input px-3 text-muted-foreground">
 					<Search size={16} />
 					<input
 						type="search"
@@ -129,42 +162,54 @@ export default function OwnerLeadInbox() {
 						onChange={(event) => setSearch(event.target.value)}
 						placeholder="Search name, phone, email, property or message"
 						aria-label="Search verified leads"
-						className="w-full bg-transparent text-sm text-[#25332d] outline-none placeholder:text-[#89938d]"
+						className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
 					/>
 				</label>
 				<label className="text-xs font-semibold text-[#68736d]">
 					Property
-					<select
-						value={selectedProperty}
-						onChange={(event) => changeProperty(event.target.value)}
-						aria-label="Filter leads by property"
-						className="mt-1 h-11 w-full rounded-lg border border-[#dce6de] bg-white px-3 text-sm font-normal text-[#25332d] outline-none"
+					<Select
+						value={selectedProperty || ALL_PROPERTIES_VALUE}
+						onValueChange={(value) =>
+							changeProperty(value === ALL_PROPERTIES_VALUE ? "" : value)
+						}
 					>
-						<option value="">All properties</option>
-						{properties.map((property) => (
-							<option key={property.id} value={property.id}>
-								{property.title}
-							</option>
-						))}
-					</select>
+						<SelectTrigger
+							aria-label="Filter leads by property"
+							className="mt-1 w-full font-normal"
+						>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value={ALL_PROPERTIES_VALUE}>All properties</SelectItem>
+							{properties.map((property) => (
+								<SelectItem key={property.id} value={property.id}>
+									{property.title}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
 				</label>
 				<label className="text-xs font-semibold text-[#68736d]">
 					Lead type
-					<select
+					<Select
 						value={typeFilter}
-						onChange={(event) =>
-							setTypeFilter(event.target.value as "all" | LeadType)
-						}
-						aria-label="Filter leads by type"
-						className="mt-1 h-11 w-full rounded-lg border border-[#dce6de] bg-white px-3 text-sm font-normal text-[#25332d] outline-none"
+						onValueChange={(value) => setTypeFilter(value as "all" | LeadType)}
 					>
-						<option value="all">All lead types</option>
-						{(["inquiry", "site_visit"] as const).map((type) => (
-							<option key={type} value={type}>
+						<SelectTrigger
+							aria-label="Filter leads by type"
+							className="mt-1 w-full font-normal"
+						>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value="all">All lead types</SelectItem>
+							{(["inquiry", "site_visit"] as const).map((type) => (
+							<SelectItem key={type} value={type}>
 								{LEAD_TYPE_LABELS[type]}
-							</option>
-						))}
-					</select>
+							</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
 				</label>
 			</div>
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import PropertyCard from "@/components/property-card";
+import { StaggerGrid, StaggerItem } from "@/components/motion/primitives";
 import { useAuth } from "@/components/auth-provider";
 import { useSavedProperties } from "@/components/saved-properties-provider";
 import {
@@ -82,13 +83,13 @@ export default function SavedPropertiesPage() {
   return (
     <section className="mx-auto max-w-[1320px] px-5 pb-20 pt-9 sm:px-8 sm:pt-12">
       <div className="mb-7">
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-[#688573]">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-[1.5px] text-primary/75">
           Your shortlist
         </p>
-        <h1 className="text-3xl font-semibold tracking-[-1.2px] text-[#1d2925] sm:text-[38px]">
+        <h1 className="font-display text-3xl font-semibold tracking-[-1.2px] text-foreground sm:text-[38px]">
           Saved Properties
         </h1>
-        <p className="mt-2 text-sm text-[#78827d]">
+        <p className="mt-2 text-sm text-muted-foreground">
           Revisit the listings you have saved.
         </p>
       </div>
@@ -130,49 +131,50 @@ export default function SavedPropertiesPage() {
           ))}
         </div>
       ) : loadError || errorMessage ? null : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#d9e1db] bg-white px-6 py-14 text-center">
-          <p className="text-base font-semibold text-[#2c3933]">
+        <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
+          <p className="text-base font-semibold text-foreground">
             No saved properties yet
           </p>
-          <p className="mt-2 text-sm text-[#78827d]">
+          <p className="mt-2 text-sm text-muted-foreground">
             Tap the heart on a property to add it to your shortlist.
           </p>
           <Link
             href="/#featured-properties"
-            className="mt-4 inline-flex text-sm font-semibold text-[#315d4c] hover:text-[#193d32]"
+            className="mt-4 inline-flex text-sm font-semibold text-primary hover:text-primary-hover"
           >
             Explore properties
           </Link>
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerGrid className="grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map(({ reference, property }) =>
             property ? (
-              <PropertyCard key={property.id} listing={property} />
+              <StaggerItem key={property.id} className="h-full">
+                <PropertyCard listing={property} />
+              </StaggerItem>
             ) : (
-              <article
-                key={reference.property_id}
-                className="flex min-h-56 flex-col items-start justify-between rounded-[18px] border border-[#e9edea] bg-white p-5"
-              >
+              <StaggerItem key={reference.property_id} className="h-full">
+                <article className="flex min-h-56 flex-col items-start justify-between rounded-2xl border border-border/75 bg-card p-5">
                 <div>
-                  <p className="font-semibold text-[#2c3933]">
+                  <p className="font-semibold text-foreground">
                     This listing is no longer available
                   </p>
-                  <p className="mt-2 text-sm leading-6 text-[#78827d]">
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
                     It may have been removed or is no longer publicly visible.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void removeProperty(reference.property_id)}
-                  className="rounded-lg border border-[#dce6de] px-3.5 py-2 text-xs font-semibold text-[#315d4c] transition hover:bg-[#f4f8f5]"
+                  className="rounded-lg border border-border px-3.5 py-2 text-xs font-semibold text-primary transition hover:bg-secondary"
                 >
                   Remove from saved
                 </button>
               </article>
+              </StaggerItem>
             ),
           )}
-        </div>
+        </StaggerGrid>
       )}
     </section>
   );
