@@ -31,7 +31,7 @@ export default function PropertyCard({
     <motion.article
       whileHover={{ y: -4 }}
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/75 bg-card shadow-sm transition-[border-color,box-shadow] duration-300 hover:border-gold/40 hover:shadow-luxury"
+      className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border/75 bg-card shadow-sm transition-[border-color,box-shadow] duration-300 hover:border-gold/40 hover:shadow-luxury"
     >
       <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-[#e8ede8]">
         <Link
